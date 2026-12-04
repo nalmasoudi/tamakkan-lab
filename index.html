@@ -47,7 +47,9 @@ body.simple.lab-kb #lab:has(#wui[hidden]) .qbar button:not(#qDev){width:30px;hei
 body.simple:not(.lab-kb) #lab:has(#wui[hidden]) #termOut{margin-top:0}
 #qHintBox .qcodes{max-height:min(40vh,300px)!important;gap:3px!important;touch-action:pan-y;overscroll-behavior:contain}
 body.simple.lab-kb #qHintBox .qcodes{max-height:96px!important}
-body.simple.lab-kb #qHintBox .qmore{margin-top:3px;font-size:11px}
+body.simple.lab-kb #qHintBox .qtip{margin:0;font-size:14.5px;line-height:1.75;color:var(--fg)}
+body.simple.lab-kb #qHintBox .qtip{font-size:13.5px;line-height:1.6;max-height:30vh;overflow:auto}
+#qHintBox .qmore{margin-top:3px;font-size:11px}
 #qHintBox code{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace!important;word-break:normal!important;overflow-wrap:anywhere;padding:4px 8px!important;border:1px solid transparent;cursor:pointer;text-align:left}
 #qHintBox code.cur{border-color:var(--gold,#B89B5E);background:color-mix(in srgb,var(--gold,#B89B5E) 20%,transparent)}
 #qHintBox code.done{opacity:.5}
@@ -224,6 +226,7 @@ code, pre, .mono { font-family: var(--font-mono); direction: ltr; unicode-bidi: 
 .task[data-done="1"] p { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .task p { margin: 0; }
 .hintbtn { border: 0; background: none; color: var(--accent); padding: 2px 0; font-size: .85rem; min-height: 28px; text-decoration: underline; text-underline-offset: 3px; }
+.hint.pjtip{white-space:normal!important;font-family:inherit;font-size:14px;line-height:1.75;direction:rtl;text-align:right}
 .hint { margin: 4px 0 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; overflow-x: auto; white-space: pre; }
 .win { margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--ok); color: var(--ok); font-weight: 600; }
 .cheats { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -7899,6 +7902,10 @@ QT['asa-vpn'] = {
 };
 (function () { LABS.forEach(function (l) { var q = QT[l.id]; if (q) Object.keys(q).forEach(function (k) { if (l.tasks[k - 1]) l.tasks[k - 1].t = q[k]; }); }); })();
 
+/* مادة المشروع: تلميح يوجّه بالفكرة فقط (بدون أوامر) مثل أنشطة Packet Tracer */
+var PJ_TIPS = {"vpn-1": ["ادخل وضع الإعداد العام، وغيّر اسم الجهاز، ثم أنشئ كل VLAN برقمها وأعطها اسمها من داخلها.", "ادخل على كل منفذ: منفذ الحاسب يكون access ويُربط برقم الـ VLAN الخاصة به، والمنفذ المتجه للموجه يكون trunk ليحمل كل الـ VLANs.", "المنفذ الفعلي في الموجه لا يأخذ عنواناً، يكفي تشغيله. لكل VLAN واجهة فرعية (اسم المنفذ ثم نقطة ثم رقم الـ VLAN)، تحدّد فيها نوع التغليف 802.1Q مع رقم الـ VLAN، ثم العنوان.", "من وضع الإعداد العام: خدمة DHCP لها أمر استثناء يمنع توزيع عنوان معيّن. استثنِ عنوان البوابة في كل شبكة.", "أنشئ مجمّع DHCP بالاسم المطلوب، ومن داخله حدّد: الشبكة وقناعها، والبوابة الافتراضية (default router)، وخادم DNS.", "مثل المجمّع السابق تماماً، لكن لشبكة الطلاب وبوابتها.", "سطح المكتب: افتح Desktop ثم IP Configuration واختر DHCP. (أو من سطر الأوامر في الحاسب.) إذا لم يحصل على عنوان: راجع خادم DHCP في الموجه والمنفذ في السويتش.", "سطح المكتب: افتح Desktop ثم IP Configuration واختر DHCP. (أو من سطر الأوامر في الحاسب.) إذا لم يحصل على عنوان: راجع خادم DHCP في الموجه والمنفذ في السويتش.", "من Command Prompt في جهاز المدرس أرسل ping لعنوان جهاز الطالب. إذا فشل: راجع منفذ الـ trunk في السويتش، والواجهات الفرعية في الموجه، وهل أخذ الجهازان عناوين.", "من الوضع المميز (#) استخدم أمر show الخاص بـ DHCP الذي يعرض العناوين المؤجّرة (binding). لاحظ أي عنوان أخذه كل جهاز."], "vpn-2": ["غيّر اسم الجهاز، ثم ادخل على كل منفذ وأعطه العنوان والقناع، ولا تنسَ تشغيله. المنفذ العام قناعه /30، أي 255.255.255.252.", "مثل ما سويت في مكة: استثنِ عنوان البوابة، ثم أنشئ المجمّع وحدّد فيه الشبكة والبوابة وخادم DNS.", "سطح المكتب: افتح Desktop ثم IP Configuration واختر DHCP. (أو من سطر الأوامر في الحاسب.) إذا لم يحصل على عنوان: راجع خادم DHCP في الموجه والمنفذ في السويتش.", "سطح المكتب: افتح Desktop ثم IP Configuration واختر DHCP. (أو من سطر الأوامر في الحاسب.) إذا لم يحصل على عنوان: راجع خادم DHCP في الموجه والمنفذ في السويتش.", "المنفذ المتجه لمزود الخدمة يأخذ العنوان العام بقناع /30، أي 255.255.255.252. شغّله بعد ما تعطيه العنوان.", "المسار الافتراضي يعني: أي شبكة لا أعرفها أرسلها لمزود الخدمة. الشبكة 0.0.0.0 والقناع 0.0.0.0، والقفزة التالية عنوان مزود الخدمة المقابل لك.", "مثل مكة: مسار افتراضي، والقفزة التالية عنوان مزود الخدمة من جهة أضم.", "جرّب ping إلى 8.8.8.8 من جهاز المدرس. المتوقع أن يفشل. فكّر: هل يعرف مزود الخدمة طريق الرجوع إلى شبكة 192.168.x الخاصة؟", "NAT يحتاج ثلاثة أشياء: (1) تحدّد المنافذ الداخلية inside (الواجهتان الفرعيتان) والخارجية outside (المنفذ العام). (2) قائمة وصول قياسية رقم 1 تحدد الشبكات التي تُترجم (القناع يُكتب wildcard مثل 0.0.0.255). (3) قاعدة ترجمة مصدر داخلي تستخدم القائمة 1 وعنوان المنفذ الخارجي مع overload.", "نفس خطوات NAT في مكة: داخلي وخارجي، وقائمة 1 لشبكة أضم، وقاعدة overload على المنفذ العام.", "أعد ping إلى 8.8.8.8 من جهاز المدرس. لو فشل: راجع inside/outside والقائمة 1 والمسار الافتراضي.", "من جهاز في أضم أرسل ping إلى 8.8.8.8.", "جرّب ping من أضم إلى جهاز الطالب في مكة 192.168.20.2. المتوقع أن يفشل، لأن العناوين الخاصة لا تمر في الإنترنت. هذا ما تحلّه المهمة 3.", "من الوضع المميز استخدم أمر show الذي يعرض جدول ترجمة NAT. لاحظ أن العنوان الداخلي صار يظهر بالعنوان العام."], "vpn-3": ["قائمة وصول موسّعة (رقم من 100 إلى 199) تحدد الحركة التي تدخل النفق: تسمح بـ ip من كل شبكة في مكة إلى شبكة أضم. القناع يُكتب wildcard، مثل 0.0.0.255.", "نفس القائمة لكن معكوسة: المصدر شبكة أضم، والوجهة كل شبكة من شبكتي مكة. لازم القائمتان تكونان مرآة لبعض.", "المرحلة الأولى (ISAKMP): أنشئ سياسة برقمها، ومن داخلها حدّد التشفير والتوثيق بمفتاح مشترك والمجموعة. ثم عرّف المفتاح المشترك واربطه بالعنوان العام للنظير (أضم).", "نفس السياسة والإعدادات تماماً، والمفتاح نفسه، لكن النظير هنا العنوان العام لمكة.", "المرحلة الثانية: مجموعة التحويل تحدد خوارزميتي ESP (التشفير والسلامة). ثم خريطة التشفير باسمها ورقمها ونوع ipsec-isakmp، ومن داخلها: النظير، ومجموعة التحويل، والقائمة 110. أخيراً طبّق الخريطة على المنفذ العام.", "نفس خطوات مكة: مجموعة التحويل نفسها، والخريطة بالنظير العام لمكة والقائمة 110، وتطبيقها على المنفذ العام.", "جرّب ping من أضم إلى جهاز الطالب في مكة. المتوقع أن يفشل. فكّر: أيهما يحدث أولاً في الموجه، ترجمة NAT أم التشفير؟ وهل تطابق الحركة القائمة 110 بعد الترجمة؟", "حركة النفق لازم ما تُترجم. أنشئ قائمة NAT موسّعة جديدة: أولاً ارفض (deny) الحركة من شبكات مكة إلى شبكة أضم، ثم اسمح بشبكات مكة إلى أي مكان (any). احذف قاعدة NAT القديمة (القائمة 1) بأمر no، وأنشئ القاعدة نفسها بالقائمة الجديدة، ثم امسح جدول الترجمة.", "نفس فكرة مكة: ارفض حركة أضم المتجهة لشبكتي مكة، واسمح بالباقي إلى any، ثم استبدل القائمة 1 في قاعدة NAT وامسح جدول الترجمة.", "أعد ping من أضم إلى جهاز الطالب في مكة. لو فشل: راجع تطابق القائمتين 110، والمفتاح والنظير في الطرفين، واستثناء NAT.", "أمرا show للنفق: واحد للمرحلة الأولى (isakmp sa) وواحد للمرحلة الثانية (ipsec sa). ابحث عن الحالة QM_IDLE وعدّاد الحزم المشفّرة.", "تأكد أن الإنترنت ما زال يعمل: ping من جهاز المدرس إلى 8.8.8.8. لو فشل: راجع قائمة NAT الجديدة وسطر السماح فيها."]};
+(function () { LABS.forEach(function (l) { var q = PJ_TIPS[l.id]; if (q) l.tasks.forEach(function (t, i) { if (q[i]) t.tip = q[i]; }); }); })();
+
 /* ===== الشروحات: دروس مرتبة لكل مادة (متاحة للجميع) ===== */
 var LEARN = [
   { id: 'start', title: 'ابدأ من هنا', desc: 'كيف تستخدم المحاكي وتقرأ الأوامر.', lessons: [
@@ -8977,7 +8984,7 @@ function renderTasks() {
     }
     var dv = t.dev && lab.devs[t.dev] ? '<button class="devtag" data-dev="' + esc(t.dev) + '">' + esc(t.dev) + '</button>' : '';
     return '<li class="task" data-i="' + i + '" data-done="0"><span class="chk"></span><div><p>' + dv + esc(bd(t.t)) + '</p>' + form +
-      ((window.EX && EX.active) ? '' : '<button class="hintbtn" data-h="' + i + '" data-lv="0">💡 تلميح</button><pre class="hint" hidden data-mask="' + esc(t.subnet ? 'راجع شرح «تقسيم العناوين» في قسم الشروحات ثم احسب بنفسك.' : hintMask(t.h)) + '"></pre>') + '</div></li>';
+      ((window.EX && EX.active) ? '' : '<button class="hintbtn" data-h="' + i + '" data-lv="0">💡 تلميح</button><pre class="hint' + (t.tip ? ' pjtip' : '') + '" hidden data-mask="' + esc(t.tip ? t.tip : t.subnet ? 'راجع شرح «تقسيم العناوين» في قسم الشروحات ثم احسب بنفسك.' : hintMask(t.h)) + '"></pre>') + '</div></li>';
   }).join('');
 }
 $('#tasks').addEventListener('click', function (e) {
@@ -9598,7 +9605,7 @@ attachDrag('mini'); attachDrag('topo');
   var ci = $('#cmd'); if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter') setTimeout(function () { term.scrollLeft = 0; }, 0); });
   document.addEventListener('touchmove', function (e) {
     if (!document.body.classList.contains('fixterm') || document.getElementById('rep')) return;
-    if (e.target.closest && e.target.closest('#term,#miniTopo,#devTabs,#chips,#rep,#pcsheet,#winsheet,#qHintBox .qcodes,.wdrw')) return;
+    if (e.target.closest && e.target.closest('#term,#miniTopo,#devTabs,#chips,#rep,#pcsheet,#winsheet,#qHintBox .qcodes,#qHintBox .qtip,.wdrw')) return;
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
 })();
@@ -12689,6 +12696,13 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
     if (d) { var on2 = document.body.classList.toggle('showdiag'); if (on2) { var hb0 = document.getElementById('qHintBox'); if (hb0) hb0.hidden = true; } d.textContent = on2 ? '🗺 أخفِ التصميم' : '🗺 أرني التصميم'; if (document.body.classList.contains('lab-kb')) { var c0 = document.getElementById('cmd'); if (c0 && document.activeElement !== c0) try { c0.focus({ preventScroll: true }); } catch (x) { c0.focus(); } } if (on2) [100, 400, 800].forEach(function (ms) { setTimeout(function () { var f = document.querySelector('[data-zt="mini"][data-zoom="fit"]'); if (f && document.body.classList.contains('showdiag')) f.click(); }, ms); }); return; }
     var b = e.target.closest && e.target.closest('#qHintBtn, #qFill, #qRun'); if (!b) return;
     var k = task(), box = document.getElementById('qHintBox'); if (!k || !k.t) return;
+    if (k.t.tip && b.id === 'qHintBtn') {
+      if (!box.hidden) { box.hidden = true; return; }
+      document.body.classList.remove('showdiag'); var db1 = document.getElementById('qDiagBtn'); if (db1) db1.textContent = '🗺 أرني التصميم';
+      box.setAttribute('data-n', k.n); box.innerHTML = '<p class="qtip" style="margin:0!important">' + esc2(k.t.tip) + '</p>'; box.hidden = false;
+      try { var ti = CUR.lab.def.tasks.indexOf(k.t); CUR.lab.hints = CUR.lab.hints || {}; if (ti >= 0) CUR.lab.hints[ti] = 1; } catch (x) {}
+      return;
+    }
     var L = lines(k.t);
     if (b.id === 'qRun') { var f2 = document.getElementById('form'); if (f2) { if (f2.requestSubmit) f2.requestSubmit(); else f2.dispatchEvent(new Event('submit', { cancelable: true })); } return; }
     if (b.id === 'qFill') {
@@ -12728,7 +12742,7 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
   });
   new MutationObserver(function () { var l = document.getElementById('lab'); if (l && !l.hidden) ensure(); }).observe(document.getElementById('lab'), { attributes: true, attributeFilter: ['hidden'] });
   ensure();
-  setInterval(function () { var b = document.getElementById('qHintBox'); if (b && !b.hidden) { var k = task(); if (k && b.getAttribute('data-n') !== k.n) b.hidden = true; } }, 400);
+  setInterval(function () { var b = document.getElementById('qHintBox'), k = task(); if (b && !b.hidden) { if (k && b.getAttribute('data-n') !== k.n) b.hidden = true; } var hb = document.getElementById('qHintBtn'); if (hb && k && k.t) { var want = k.t.tip ? '💡 تلميح' : '💡 أرني الأوامر'; if (hb.textContent !== want) hb.textContent = want; } }, 400);
 })();
 
 /* في عرض التصميم: لمس جهاز يفتح طرفيته ويُخفي الرسم */
