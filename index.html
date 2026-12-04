@@ -43,7 +43,7 @@ body.simple #lab:has(#wui[hidden]) .term{min-height:26vh}
 /* الوضع المبسّط: مساحة أقل للمهمة وأكثر للطرفية */
 body.simple #lab:has(#wui[hidden]) .qtxt{font-size:15px!important;line-height:1.5!important}
 body.simple.lab-kb #lab:has(#wui[hidden]) .qbar:not(.open) .qtxt{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical;overflow:hidden!important}
-body.simple.lab-kb #lab:has(#wui[hidden]) .qbar button{width:30px;height:30px}
+body.simple.lab-kb #lab:has(#wui[hidden]) .qbar button:not(#qDev){width:30px;height:30px}
 body.simple:not(.lab-kb) #lab:has(#wui[hidden]) #termOut{margin-top:0}
 #qHintBox .qcodes{max-height:min(22vh,190px)!important}
 body.simple.lab-kb #qHintBox .qcodes{max-height:13vh!important}
@@ -630,7 +630,7 @@ body.exam #guideBtn{display:none}#guideBtn{min-height:30px;padding:2px 10px;font
 .qtxt{font-size:.84rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .qbar.open .qtxt{display:block;-webkit-line-clamp:unset;max-height:min(34dvh,200px);overflow:auto}
 .qbar.qdone{border-inline-start-color:var(--ok)}
-.qbar #qDev{direction:rtl;width:auto;height:22px;padding:0 9px;margin-inline-start:6px;font-family:inherit;font-weight:700;font-size:.74rem;line-height:1;border-radius:999px;vertical-align:middle;color:var(--fg)}
+.qbar #qDev{direction:rtl;width:auto;height:22px;padding:0 9px;margin-inline-start:6px;font-family:inherit;font-weight:700;font-size:.74rem;line-height:1;border-radius:999px;vertical-align:middle;white-space:nowrap;flex:none;max-width:none;color:var(--fg)}
 .qbar #qDev.go{background:var(--gold);border-color:var(--gold);color:#1b1300}
 #pcsheet{position:fixed;inset:0;z-index:9100;background:rgba(11,22,38,.55);display:flex;align-items:flex-end;justify-content:center}
 .pcs-card{background:var(--surface);color:var(--fg);width:min(100%,460px);border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:88dvh;overflow:auto}
@@ -671,6 +671,32 @@ body.exam #guideBtn{display:none}#guideBtn{min-height:30px;padding:2px 10px;font
 .mode[data-go="ws"]{background:#E6EBF1;border-color:#CBD5E1}.mode[data-go="ws"] .mi{background:#D3DCE8;color:#0B1626}
 .mode[data-go="pass"]{background:#fff;border-color:#B89B5E}.mode[data-go="pass"] .mi{background:#F1E7CC;color:#6F5524}.mode[data-go="pass"] b{color:#0B1626}.mode[data-go="pass"] span{color:#56616C}
 .ps-top{display:flex;gap:16px;align-items:center}.ps-ring{flex:none;width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;position:relative}.ps-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--surface)}.ps-ring b{position:relative;font-family:var(--font-display,inherit);font-size:1.05rem}
+/* مشروع الفصل (VPN مكة–أضم) */
+.pj{--t1:#2E7D57;--t2:#A9802F;--t3:#2F67B1;border:1px solid var(--line);border-top:5px solid var(--gold);border-radius:16px;background:var(--surface);padding:18px 16px;margin-top:14px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pj{--t1:#7FB59A;--t2:#D4B779;--t3:#86A9E3}}
+:root[data-theme="dark"] .pj{--t1:#7FB59A;--t2:#D4B779;--t3:#86A9E3}
+.pj-k{font-size:.8rem;font-weight:700;color:var(--gold);letter-spacing:.02em}
+.pj h2{font-family:var(--font-display);font-size:clamp(1.15rem,4.6vw,1.5rem);line-height:1.35;margin:4px 0 8px}
+.pj-story{color:var(--muted);line-height:1.75;margin:0 0 12px}
+.pj-prog{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted);margin:0 0 12px}.pj-prog i{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pj-prog i b{display:block;height:100%;background:var(--gold);border-radius:4px}
+.pj-map{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:6px}
+.pj-map svg{display:block;width:100%;height:auto;direction:ltr}
+.pj-map text{font-family:var(--font-display);fill:var(--fg)}
+.pj-map .ip{font:600 9px ui-monospace,Menlo,monospace;fill:var(--muted)}
+.pj-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+@media (min-width:860px){.pj-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pj-step{border:1px solid var(--line);border-inline-start:5px solid var(--c);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.pj-step[data-st="next"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
+.pj-hd{display:flex;align-items:center;gap:10px}.pj-n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-family:var(--font-display)}
+.pj-hd h3{margin:0;font-size:1.02rem;line-height:1.4}
+.pj-st{margin-inline-start:auto;font-size:.75rem;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;background:var(--bg);color:var(--muted)}
+.pj-step[data-st="done"] .pj-st{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.pj-step[data-st="next"] .pj-st{background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.pj-step p{margin:0;line-height:1.7}.pj-step .pj-v{font-size:.9rem;color:var(--muted)}.pj-step .pj-v b{color:var(--fg)}
+.pj-meta{font-size:.82rem;color:var(--muted)}
+.pj-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.pj-act .btn{flex:1 1 auto}
+.pj-pt{margin:14px 0 0;font-size:.9rem;color:var(--muted);line-height:1.7;border-top:1px dashed var(--line);padding-top:12px}
+#winsheet{position:fixed;inset:0;z-index:9100;background:rgba(11,22,38,.55);display:flex;align-items:flex-end;justify-content:center}.wsh-card{position:relative;background:var(--surface);color:var(--fg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}.wsh-ic{font-size:2rem;text-align:center;line-height:1}.wsh-x{position:absolute;top:10px;inset-inline-start:10px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:1rem}#winsheet .win{text-align:center;font-weight:700;font-size:1.05rem;line-height:1.7;margin-top:6px}#winsheet .win-act .btn{flex:1 1 100%}@media(min-width:620px){#winsheet{align-items:center}.wsh-card{border-radius:20px}}
 .ps-sec{margin-top:16px}.ps-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ps-hd h3{margin:0;font-size:1rem}
 .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
 .stamp{position:relative;text-align:right;display:flex;flex-direction:column;gap:4px;min-height:84px;padding:10px 44px 10px 12px;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:.82rem;line-height:1.5;cursor:pointer}
@@ -6590,7 +6616,7 @@ function vpnDevs(mk, ad, pcs) {
 }
 var VPN_LINKS = [L('R-ISP', 'G0/2', 'Internet', 'Fa0'), L('R-ISP', 'G0/0', 'R-Makkah', 'G0/0'), L('R-ISP', 'G0/1', 'R-Adham', 'G0/0'), L('R-Makkah', 'G0/1', 'SW-Makkah', 'F0/1'), L('SW-Makkah', 'F0/2', 'Teacher', 'Fa0'), L('SW-Makkah', 'F0/3', 'Student', 'Fa0'), L('R-Adham', 'G0/1', 'SW-Adham', 'F0/1'), L('SW-Adham', 'F0/2', 'Adham-Staff', 'Fa0'), L('SW-Adham', 'F0/3', 'Adham-Student', 'Fa0')],
   VPN_POS = { 'R-ISP': [450, 50], 'Internet': [640, 50], 'R-Makkah': [200, 150], 'SW-Makkah': [200, 250], 'Teacher': [110, 350], 'Student': [290, 350], 'R-Adham': [700, 150], 'SW-Adham': [700, 250], 'Adham-Staff': [610, 350], 'Adham-Student': [790, 350] },
-  VPN_INFO = ['مكة (الرئيسي): VLAN 10 Teachers = 192.168.10.0/24 ، VLAN 20 Students = 192.168.20.0/24', 'R-Makkah: G0/1.10 = 192.168.10.1 ، G0/1.20 = 192.168.20.1 ، G0/0 = 200.1.1.2/30', 'SW-Makkah: F0/1 trunk نحو الموجه ، F0/2 = Teacher (VLAN 10) ، F0/3 = Student (VLAN 20)', 'أضم (الفرع): R-Adham G0/1 = 192.168.50.1/24 ، G0/0 = 200.2.2.2/30', 'R-ISP (مضبوط مسبقاً): G0/0 = 200.1.1.1 ، G0/1 = 200.2.2.1 ، G0/2 = 8.8.8.1 ، Internet = 8.8.8.8', 'الأجهزة تأخذ عناوينها من DHCP (يُستثنى عنوان البوابة .1 في كل شبكة)', 'VPN: سياسة ISAKMP 10 (aes 256 ، pre-share ، group 5) ، المفتاح secretkey', 'مجموعة التحويل VPN-SET = esp-aes 256 esp-sha-hmac ، الخريطة IPSEC-MAP 10 ، قائمة النفق 110 ، قائمة NAT 101'];
+  VPN_INFO = ['Makkah (Main)  VLAN 10 Teachers = 192.168.10.0/24 | VLAN 20 Students = 192.168.20.0/24', 'R-Makkah      G0/1.10 = 192.168.10.1 | G0/1.20 = 192.168.20.1 | G0/0 = 200.1.1.2/30', 'SW-Makkah     F0/1 = trunk (to R-Makkah) | F0/2 = Teacher (VLAN 10) | F0/3 = Student (VLAN 20)', 'Adham (Branch) R-Adham G0/1 = 192.168.50.1/24 | G0/0 = 200.2.2.2/30 | SW-Adham F0/1-F0/3 (VLAN 1)', 'R-ISP (ready) G0/0 = 200.1.1.1 | G0/1 = 200.2.2.1 | G0/2 = 8.8.8.1/24 | Internet = 8.8.8.8', 'DHCP pools    TEACHERS, STUDENTS (R-Makkah) | ADHAM (R-Adham) | exclude .1 | dns-server 8.8.8.8', 'ISAKMP        policy 10: encryption aes 256 | authentication pre-share | group 5 | key secretkey', 'IPsec         transform-set VPN-SET esp-aes 256 esp-sha-hmac | crypto map IPSEC-MAP 10 | ACL 110 (tunnel) | ACL 101 (NAT)'];
 
 function ipTask(dev, t, ifs, first, extra) {
   var h = first ? EC.slice() : [], ok = [];
@@ -7365,7 +7391,7 @@ var LABS = [
     ]
   },
   {
-    id: 'vpn-1', course: 'sec-232', title: 'المهمة 1: شبكة الكلية التقنية بمكة (مشروع VPN)', level: 'متوسط', min: 40, qn: 'المهمة 1',
+    id: 'vpn-1', course: 'project', title: 'المهمة 1: شبكة الكلية التقنية بمكة (مشروع VPN)', level: 'متوسط', min: 40, qn: 'المهمة 1',
     desc: 'قسّم شبكة الكلية بمكة إلى VLAN للمدرسين وVLAN للطلاب، واضبط R-Makkah بواجهات فرعية (router-on-a-stick) وخادم DHCP لكل شبكة. (R-ISP مضبوط مسبقاً، وأضم في المهمة 2.)',
     obj: ['يقوم بتكوين الشبكات المحلية الافتراضية (VLAN) والتوجيه فيما بينها', 'دعم الشبكات المتاحة والموثوقة باستخدام العنونة الديناميكية في IPv4'],
     info: VPN_INFO,
@@ -7384,7 +7410,7 @@ var LABS = [
     ]
   },
   {
-    id: 'vpn-2', course: 'sec-232', title: 'المهمة 2: شبكة أضم والاتصال بالإنترنت (مشروع VPN)', level: 'متوسط', min: 45, qn: 'المهمة 2',
+    id: 'vpn-2', course: 'project', title: 'المهمة 2: شبكة أضم والاتصال بالإنترنت (مشروع VPN)', level: 'متوسط', min: 45, qn: 'المهمة 2',
     desc: 'اضبط شبكة فرع أضم وخادم DHCP فيه، ثم اربط الفرعين بمزود الخدمة بعنوان عام ومسار افتراضي وNAT overload. (المهمة 1 جاهزة.)',
     obj: ['يكوّن خدمات ترجمة عناوين الشبكة (NAT) على جهاز التوجيه الطرفي', 'دعم الشبكات المتاحة والموثوقة باستخدام العنونة الديناميكية في IPv4'],
     info: VPN_INFO,
@@ -7407,7 +7433,7 @@ var LABS = [
     ]
   },
   {
-    id: 'vpn-3', course: 'sec-232', title: 'المهمة 3: نفق IPsec بين مكة وأضم (مشروع VPN)', level: 'متقدم', min: 60, qn: 'المهمة 3',
+    id: 'vpn-3', course: 'project', title: 'المهمة 3: نفق IPsec بين مكة وأضم (مشروع VPN)', level: 'متقدم', min: 60, qn: 'المهمة 3',
     desc: 'اربط شبكتي مكة وأضم بنفق IPsec مشفّر فوق الإنترنت، واستثنِ حركة النفق من NAT حتى يعمل. (المهمتان 1 و2 جاهزتان.)',
     obj: ['يشرح الغرض من الشبكات الخاصة الإفتراضية VPNs', 'يشرح كيفية تشغيل IPsec VPNs', 'يعد VPN  موقع الى موقع باستخدام سطر الأوامر'],
     info: VPN_INFO,
@@ -7571,7 +7597,7 @@ function ifaceSection(d, n) {
   return out.join('\n').toLowerCase().replace(/[ \t]+/g, ' ');
 }
 /* عزل المقاطع اللاتينية (عناوين IP والمنافذ والأوامر) داخل النص العربي حتى لا ينقلب ترتيبها */
-function bd(x) { return String(x).replace(/[A-Za-z0-9][A-Za-z0-9.\/:_()\-]*(?: [A-Za-z0-9][A-Za-z0-9.\/:_()\-]*)*/g, function (m) { var t = /[.:,]+$/.exec(m), e = t ? t[0] : ''; if (e && m.length > e.length) m = m.slice(0, -e.length); else e = ''; return '\u2066' + m + '\u2069' + e; }); }
+function bd(x) { return String(x).replace(/[A-Za-z0-9][A-Za-z0-9.\/:_()\-]*(?: [A-Za-z0-9][A-Za-z0-9.\/:_()\-]*)*/g, function (m) { var e = '', k = function (z, c) { return z.split(c).length - 1; }; while (m.length > 1) { var l = m.slice(-1); if (/[.:,]/.test(l) || (l === ')' && k(m, ')') > k(m, '('))) { e = l + e; m = m.slice(0, -1); } else break; } return '\u2066' + m + '\u2069' + e; }); }
 function evalCheck(l, c, ti) {
   if (c.k === 'form') return !!(l.formOk && l.formOk[ti]);
   var d = l.devs[c.d]; if (!d) return false;
@@ -8976,7 +9002,10 @@ function checkTasks() {
   $('#progTxt').textContent = n + ' من ' + total;
   $('#progBar').style.width = (n / total * 100) + '%';
   if (n === total) {
-    $('#win').innerHTML = '<div class="win">أحسنت! أكملت مختبر «' + esc(lab.def.title) + '».</div><div class="win-act"><button type="button" class="btn pri" data-w="rep">📄 تقرير التجربة</button><button type="button" class="btn" data-w="send">📤 إرسال للمدرّب</button>' + psCodeField('winCls') + '<p class="note" id="winMsg"></p></div>';
+    var pjI = (typeof PJ_STEPS !== 'undefined' ? PJ_STEPS : []).map(function (x) { return x.id; }).indexOf(lab.def.id), pjN = pjI >= 0 ? PJ_STEPS[pjI + 1] : null;
+    var pjB = pjI < 0 || (window.EX && EX.active) ? '' : pjN ? '<button type="button" class="btn pri" data-w="next" data-next="' + pjN.id + '">التالي: المهمة ' + (pjI + 2) + ' «' + esc(pjN.t) + '» ←</button>' : '<button type="button" class="btn pri" data-w="hub">🎉 أنجزت المشروع كاملاً: ارجع لصفحة المشروع</button>';
+    $('#win').innerHTML = '<div class="win">أحسنت! أكملت ' + (pjI >= 0 ? '«' : 'مختبر «') + esc(lab.def.title) + '».' + (pjI >= 0 ? ' لا تنسَ إرسال التقرير لمدرّبك.' : '') + '</div><div class="win-act">' + pjB + '<button type="button" class="btn pri" data-w="rep">📄 تقرير التجربة</button><button type="button" class="btn" data-w="send">📤 إرسال للمدرّب</button>' + psCodeField('winCls') + '<p class="note" id="winMsg"></p></div>';
+    if (!lab._winShown) { lab._winShown = 1; setTimeout(winSheet, 350); }
     if (!(window.EX && EX.active) && !DONE[lab.def.id]) { DONE[lab.def.id] = 1; saveDone(); if (window.passStamp) passStamp(lab.def.id); }
   }
   qRender();
@@ -10559,6 +10588,11 @@ function guideHtml(def) {
   if (def.info && def.info.length) x.push('<h3>المعلومات والعناوين</h3><pre>' + esc(def.info.join('\n')) + '</pre>');
   var devs = (def.devs || []).map(function (v) { return esc(v[0]) + ' (' + esc({ router: 'موجه', switch: 'محوّل', pc: 'حاسب', asa: 'جدار حماية' }[v[1]] || v[1]) + ')'; });
   if (devs.length) x.push('<h3>الأجهزة المستخدمة</h3><p class="rp-p">' + devs.join(' • ') + '</p>');
+  if (typeof PJ_STEPS !== 'undefined' && PJ_STEPS.some(function (z) { return z.id === def.id; })) {
+    x.push('<h3>خارطة المشروع</h3><div class="pj" style="border:0;padding:0;margin:0 auto;background:none;max-width:440px"><div class="pj-map">' + pjMap() + '</div></div>');
+    x.push('<h3>التوصيلات</h3><pre>' + esc((def.links || []).map(function (l) { return l.a[0] + ' ' + l.a[1] + '  <->  ' + l.b[0] + ' ' + l.b[1]; }).join('\n')) + '</pre>');
+    x.push('<p class="rp-note">في Packet Tracer: الموجهات 2911 والسويتشات 2960 وحواسيب PC-PT، وجهاز Internet يكون Server-PT بالعنوان 8.8.8.8. استخدم كابل Copper Straight-Through لكل التوصيلات، وابنِ ما قبل هذه المهمة أولاً إن لم يكن جاهزاً.</p>');
+  }
   x.push('<h3>خطوات التنفيذ</h3><p class="rp-note">رقم المهمة والنص والدرجة مطابقة تماماً لما يظهر في التقرير الذي تصدره التجربة. ضع علامة ✔ في المربع بعد إنجاز كل مهمة.</p>');
   def.tasks.forEach(function (t, i) {
     var steps = [];
@@ -10679,13 +10713,58 @@ function psCode(D) {
 function psDay(ts) { if (!ts) return ''; var d = new Date(ts); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 
 /* ---- student view (داخل مادة المشروع) ---- */
+/* مشروع الفصل: ربط الكلية التقنية بمكة وفرع أضم عبر VPN */
+var PJ_STEPS = [
+  { id: 'vpn-1', c: 't1', t: 'شبكة الكلية بمكة', g: 'تقسّم شبكة الكلية إلى VLAN للمدرسين وVLAN للطلاب، وتجعل الموجه بوابة لكل منهما، وتوزّع العناوين تلقائياً بـ DHCP.', v: 'جهاز المدرس يرسل ping لجهاز الطالب.' },
+  { id: 'vpn-2', c: 't2', t: 'فرع أضم والإنترنت', g: 'تبني شبكة الفرع في أضم، وتربط الفرعين بمزود الخدمة بعنوان عام ومسار افتراضي، وتفعّل NAT حتى تخرج الأجهزة للإنترنت.', v: 'ping إلى 8.8.8.8 من مكة ومن أضم. وتلاحظ أن أضم لا تصل لمكة بعد.' },
+  { id: 'vpn-3', c: 't3', t: 'نفق VPN بين الفرعين', g: 'تبني نفق IPsec مشفّراً فوق الإنترنت بين الموجهين، وتستثني حركة النفق من NAT حتى يعمل.', v: 'جهاز في أضم يرسل ping لجهاز الطالب في مكة، و show crypto isakmp sa يُظهر النفق.' }
+];
+function pjMap() {
+  var R = function (x, y, c) { return '<g transform="translate(' + x + ',' + y + ')"><circle r="11" fill="' + c + '"/><path d="M-6 -2h12M-6 2h12M3 -5l3 3-3 3M-3 -1l-3 3 3 3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>'; };
+  var W = function (x, y, c) { return '<rect x="' + (x - 13) + '" y="' + (y - 7) + '" width="26" height="14" rx="3" fill="' + c + '"/><path d="M' + (x - 8) + ' ' + y + 'h16" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/>'; };
+  var P = function (x, y, c) { return '<rect x="' + (x - 9) + '" y="' + (y - 8) + '" width="18" height="12" rx="2" fill="none" stroke="' + c + '" stroke-width="2"/><path d="M' + (x - 5) + ' ' + (y + 8) + 'h10" stroke="' + c + '" stroke-width="2"/>'; };
+  var ln = function (a, b, c, w) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + c + '" stroke-width="' + (w || 2) + '"/>'; };
+  var T = function (x, y, t, cls, anc) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anc || 'middle') + '"' + (cls ? ' class="' + cls + '"' : ' font-size="11" font-weight="700"') + '>' + t + '</text>'; };
+  var t1 = 'var(--t1)', t2 = 'var(--t2)', t3 = 'var(--t3)';
+  return '<svg viewBox="0 0 360 232" role="img" aria-label="خارطة المشروع: مكة وأضم ومزود الخدمة ونفق VPN">' +
+    '<rect x="6" y="66" width="128" height="160" rx="10" fill="none" stroke="' + t1 + '" stroke-opacity=".35" stroke-dasharray="4 3"/>' +
+    '<rect x="226" y="66" width="128" height="160" rx="10" fill="none" stroke="' + t2 + '" stroke-opacity=".35" stroke-dasharray="4 3"/>' +
+    T(54, 82, 'مكة · الرئيسي') + T(306, 82, 'أضم · الفرع') +
+    ln([70, 104], [180, 30], t2) + ln([290, 104], [180, 30], t2) + ln([180, 30], [300, 30], t2) +
+    ln([70, 104], [70, 150], t1) + ln([70, 150], [38, 198], t1) + ln([70, 150], [102, 198], t1) +
+    ln([290, 104], [290, 150], t2) + ln([290, 150], [258, 198], t2) + ln([290, 150], [322, 198], t2) +
+    '<path d="M82 112 Q180 150 278 112" fill="none" stroke="' + t3 + '" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>' +
+    T(180, 146, 'نفق IPsec VPN', '', 'middle').replace('font-size="11"', 'font-size="10.5" fill="' + t3 + '"') +
+    R(180, 30, t2) + T(180, 54, '200.x  ISP', 'ip') + '<circle cx="300" cy="30" r="10" fill="none" stroke="' + t2 + '" stroke-width="2"/><path d="M290 30h20M300 20c-5 6-5 14 0 20M300 20c5 6 5 14 0 20" stroke="' + t2 + '" stroke-width="1.4" fill="none"/>' + T(300, 54, '8.8.8.8', 'ip') +
+    R(70, 104, t1) + T(70, 128, 'R-Makkah', 'ip') + W(70, 150, t1) + P(38, 198, t1) + P(102, 198, t1) + T(38, 220, 'VLAN 10', 'ip') + T(102, 220, 'VLAN 20', 'ip') +
+    R(290, 104, t2) + T(290, 128, 'R-Adham', 'ip') + W(290, 150, t2) + P(258, 198, t2) + P(322, 198, t2) + T(290, 220, '192.168.50.0/24', 'ip') +
+    '</svg>';
+}
+function pjHtml(labs) {
+  var ok = PJ_STEPS.filter(function (s) { return labs.some(function (l) { return l.id === s.id; }); });
+  if (!ok.length) return '';
+  var done = ok.filter(function (s) { return DONE[s.id]; }).length, nextId = (ok.filter(function (s) { return !DONE[s.id]; })[0] || {}).id;
+  var h = '<section class="pj" id="pjHub"><div class="pj-k">مشروع الفصل</div><h2>ربط الكلية التقنية بمكة بفرعها في أضم عبر VPN</h2>' +
+    '<p class="pj-story">الكلية التقنية في مكة هي الفرع الرئيسي، ولها فرع في أضم. كل فرع عنده شبكته واتصاله بالإنترنت، والمطلوب أن يتبادلا البيانات بأمان عبر نفق مشفّر فوق الإنترنت بدل خط مؤجر. أنت مهندس الشبكة: تبني المشروع على ثلاث مهمات بالترتيب.</p>' +
+    '<div class="pj-prog"><span>أنجزت <b>' + done + '</b> من ' + ok.length + '</span><i><b style="width:' + Math.round(done / ok.length * 100) + '%"></b></i></div>' +
+    '<div class="pj-map">' + pjMap() + '</div><ol class="pj-steps">';
+  ok.forEach(function (s, k) {
+    var l = labs.filter(function (x) { return x.id === s.id; })[0], st = DONE[s.id] ? 'done' : s.id === nextId ? 'next' : 'todo';
+    h += '<li class="pj-step" data-st="' + st + '" style="--c:var(--' + s.c + ')"><div class="pj-hd"><span class="pj-n">' + (k + 1) + '</span><h3>' + esc(s.t) + '</h3><span class="pj-st">' + (st === 'done' ? '✓ منجزة' : st === 'next' ? (done ? 'التالية' : 'ابدأ من هنا') : 'لم تبدأ') + '</span></div>' +
+      '<p>' + esc(s.g) + '</p><p class="pj-v"><b>تتحقق منها:</b> ' + esc(s.v) + '</p>' +
+      '<div class="pj-meta">حوالي ' + l.min + ' دقيقة · ' + l.tasks.length + ' خطوة' + (k ? ' · تبدأ والمهمات السابقة جاهزة' : '') + '</div>' +
+      '<div class="pj-act"><button class="btn' + (st === 'done' ? '' : ' pri') + '" data-lab="' + esc(s.id) + '">' + (st === 'done' ? 'أعد المهمة' : 'ابدأ المهمة ' + (k + 1)) + '</button><button class="btn" data-guide="' + esc(s.id) + '">📘 الدليل (PDF)</button></div></li>';
+  });
+  return h + '</ol><p class="pj-pt">تشتغل على Packet Tracer؟ ابنِ الشبكة نفسها بالعناوين نفسها (موجهات 2911 وسويتشات 2960)، وحمّل دليل كل مهمة ففيه الخارطة وجدول العناوين والخطوات. وبعد كل مهمة في تمكّن اضغط «📄 تقرير التجربة» وأرسله لمدرّبك.</p></section>';
+}
 function psProjectHtml(labs) {
   var D = psData(), T = psTotals(D), w = repWho();
   var h = '<section class="course"><h3>مادة المشروع</h3><p>طبّق كل تجارب المنصة. بعد إنهاء أي تجربة اضغط «📄 تقرير التجربة» ثم «📤 إرسال للمدرّب».</p></section>' +
-    '<div class="panel ps-top"><div class="ps-ring" style="--p:' + T.pc + '"><b>' + T.pc + '%</b></div><div><h3>' + esc(w.n || w.i || 'طالب') + (w.i && w.n ? ' <span class="mono">' + esc(w.i) + '</span>' : '') + '</h3><p class="note">أنجزت <b>' + T.d + '</b> من <b>' + T.n + '</b> تجربة.</p>' +
+    pjHtml(labs) + '<div class="panel ps-top"><div class="ps-ring" style="--p:' + T.pc + '"><b>' + T.pc + '%</b></div><div><h3>' + esc(w.n || w.i || 'طالب') + (w.i && w.n ? ' <span class="mono">' + esc(w.i) + '</span>' : '') + '</h3><p class="note">أنجزت <b>' + T.d + '</b> من <b>' + T.n + '</b> تجربة.</p>' +
     (WHO ? '' : '<p class="note exbad">سجّل دخولك برقمك التدريبي من الصفحة الرئيسية ليُحفظ تقدّمك على هذا الجهاز.</p>') + '</div></div>' +
     '<div class="panel" style="margin-top:12px">' + psCodeField('psClass') + '<div class="row2" style="margin-top:10px"><button class="btn" data-ps="send">إرسال ملخص تقدّمي</button><button class="btn" data-ps="rep">📄 تقرير الجواز</button></div><p class="note" id="psMsg"></p></div>';
   D.forEach(function (c) {
+    if (c.c.id === 'project') return;
     var ls = labs.filter(function (l) { return String(l.id).indexOf('exam') < 0 && labCourse(l) === c.c.id; }), d = ls.filter(function (l) { return DONE[l.id]; }).length;
     h += '<section class="ps-sec"><div class="ps-hd"><h3>' + esc(c.c.title) + (c.c.code ? ' <span class="chip">' + esc(c.c.code) + '</span>' : '') + '</h3><span class="note">' + d + ' / ' + ls.length + '</span></div><div class="labs">' +
       ls.map(function (l) { return labCard(l).replace('<button class="btn pri"', '<button class="btn pri"'); }).join('') + '</div></section>';
@@ -10727,7 +10806,7 @@ function psSendReport(btn) {
 }
 document.addEventListener('click', function (e) {
   var w = e.target.closest('#win [data-w]');
-  if (w) { if (w.getAttribute('data-w') === 'rep') openReport(); else psSendReport(w); return; }
+  if (w) { var wa = w.getAttribute('data-w'); if (wa === 'rep') openReport(); else if (wa === 'next') openLab(w.getAttribute('data-next')); else if (wa === 'hub') { CSEL = 'project'; show('courses'); renderCourses(); window.scrollTo(0, 0); } else psSendReport(w); return; }
   var b = e.target.closest('#courseList [data-ps],#psT [data-ps],#win [data-ps]'); if (!b) return;
   var a = b.getAttribute('data-ps'); e.preventDefault();
   if (a === 'chg') { try { localStorage.removeItem('netlab.pclass'); } catch (x) { } var p = b.parentNode; if (p) p.outerHTML = psCodeField('winCls'); return; }
@@ -12647,6 +12726,24 @@ document.addEventListener('pointerdown', function (e) {
   /* الرسم يتلاءم من جديد عند فتح/إغلاق لوحة المفاتيح */
   new MutationObserver(function () { if (document.body.classList.contains('showdiag')) setTimeout(function () { var f = document.querySelector('[data-zt="mini"][data-zoom="fit"]'); if (f) f.click(); }, 150); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
+
+/* رسالة الإنجاز على الجوال: قائمة المهام مخفية في الوضع المبسط، فنعرض #win في نافذة سفلية */
+function winSheetClose() {
+  var sh = document.getElementById('winsheet'), w = document.getElementById('win');
+  if (w && w._home && sh && sh.contains(w)) w._home.insertBefore(w, w._next && w._next.parentNode === w._home ? w._next : null);
+  if (sh) sh.remove();
+}
+function winSheet() {
+  var w = document.getElementById('win'); if (!w || !w.innerHTML.trim() || w.offsetParent || document.getElementById('winsheet') || (window.EX && EX.active)) return;
+  w._home = w.parentNode; w._next = w.nextSibling;
+  var sh = document.createElement('div'); sh.id = 'winsheet'; sh.setAttribute('dir', 'rtl');
+  sh.innerHTML = '<div class="wsh-card" role="dialog" aria-label="أنجزت المهمة"><button type="button" class="wsh-x" aria-label="إغلاق">✕</button><div class="wsh-ic">🎉</div></div>';
+  sh.querySelector('.wsh-card').appendChild(w);
+  document.body.appendChild(sh);
+  try { if (document.activeElement) document.activeElement.blur(); } catch (e) {}
+  sh.addEventListener('click', function (e) { if (e.target === sh || e.target.closest('.wsh-x') || e.target.closest('[data-w="next"],[data-w="hub"]')) setTimeout(winSheetClose, 0); });
+}
+(function () { var _sh = show; show = function () { winSheetClose(); return _sh.apply(this, arguments); }; var _ol = openLab; openLab = function () { winSheetClose(); return _ol.apply(this, arguments); }; })();
 </script>
 </body>
 </html>
