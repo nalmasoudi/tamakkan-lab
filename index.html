@@ -1264,12 +1264,12 @@ function lookup(lab, d, ip, rib) {
 }
 
 /* ---- ACL ---- */
-function aclPermit(d, name, src) {
+function aclPermit(d, name, src, dst) {
   var a = d.acls[name];
   if (!a) return true;
   for (var i = 0; i < a.length; i++) {
     var e = a[i];
-    if (e.ext) continue;
+    if (e.ext) { if (dst && extHit(e, src, dst, 'icmp')) return e.act === 'permit'; continue; }
     if (e.any || wildMatch(src, e.src, e.wild || '0.0.0.0')) return e.act === 'permit';
   }
   return false;
@@ -1310,11 +1310,11 @@ function natTranslate(lab, d, inn, egress, src, dst) {
   if (!fi || !fo || fi.nat !== 'inside' || fo.nat !== 'outside') return null;
   var st = d.nat.static.filter(function (s) { return s.local === src; })[0];
   if (st) return { global: st.global, kind: 'static' };
-  var ex = d.xl.filter(function (x) { return !x.static && x.local === src; })[0];
-  if (ex && ex.rule) return { global: ex.global, kind: 'dynamic', rule: ex.rule };
   for (var i = 0; i < d.nat.rules.length; i++) {
     var r = d.nat.rules[i];
-    if (!aclPermit(d, r.acl, src) || !d.acls[r.acl]) continue;
+    if (!aclPermit(d, r.acl, src, dst) || !d.acls[r.acl]) continue;
+    var ex = d.xl.filter(function (x) { return !x.static && x.local === src && x.rule === r.text; })[0];
+    if (ex) return { global: ex.global, kind: ex.kind === 'pat' ? 'pat' : 'dynamic', rule: r.text };
     if (r.iface) { var rf = d.ifaces[r.iface]; if (rf && rf.ip && r.overload) return { global: rf.ip, kind: 'pat', rule: r.text }; continue; }
     var pl = d.nat.pools[r.pool]; if (!pl) continue;
     if (r.overload) return { global: pl.start, kind: 'pat', rule: r.text };
@@ -1376,7 +1376,7 @@ function trace(lab, from, ip, srcIp, want) {
       if (inn) { var ap = asaPolicy(lab, cur, inn, eg, ip, src, viaVpn); if (ap.drop) { hops.push(hop); return res(false, ap.drop); } if (ap.src && ap.src !== src) { nat = nat || {}; nat.translated = { router: cur.name, local: src, global: ap.src }; src = ap.src; } }
     }
     if (cur.type === 'router' && inn && typeof zpfCheck === 'function') { var zc = zpfCheck(lab, cur, inn, eg, src, ip); if (zc.drop) { hops.push(hop); return res(false, zc.drop); } }
-    if (cur.type === 'router' && typeof cryptoHop === 'function') { var ch = cryptoHop(lab, cur, eg, src, ip); if (ch) { hops.push(hop); if (!ch.ok) return res(false, 'noroute'); cur = ch.peer; inn = ch.peerIf; continue; } }
+    if (cur.type === 'router' && typeof cryptoHop === 'function') { var preN = inn ? natTranslate(lab, cur, inn, eg, src || cur.ifaces[eg].ip, ip) : null; /* NAT يسبق التشفير كما في IOS: بدون استثناء تُترجم الحركة فلا تطابق قائمة النفق */ var ch = cryptoHop(lab, cur, eg, preN ? preN.global : src, ip); if (ch) { hops.push(hop); if (!ch.ok) return res(false, 'noroute'); cur = ch.peer; inn = ch.peerIf; continue; } }
     if (!src) src = cur.ifaces[eg].ip || null;
     if (inn) { var t = natTranslate(lab, cur, inn, eg, src, ip); if (t) { natAddXl(cur, src, t.global, ip, t.kind, t.rule); nat = nat || {}; nat.translated = { router: cur.name, local: src, global: t.global }; src = t.global; } }
     if (cur.ifaces[eg].aclOut && !aclPermit(cur, cur.ifaces[eg].aclOut, src)) { hops.push(hop); return res(false, 'acl'); }
@@ -1775,7 +1775,7 @@ C('c', 'no ip route <n> <m> <*h>', function (d, a) {
 C('c', 'ip routing', function (d) { recLine(d.rec, 'ip routing'); });
 C('c', 'no <*x>', function (d, a) {
   var x = a[0];
-  if (/^ip nat inside source /.test(x)) { var y = x.replace(/^ip nat inside source /, ''); d.nat.rules = d.nat.rules.filter(function (r) { return r.text !== 'ip nat inside source ' + y; }); d.nat.static = d.nat.static.filter(function (s) { return 'static ' + s.local + ' ' + s.global !== y; }); return; }
+  if (/^ip nat inside source /.test(x)) { var y = x.replace(/^ip nat inside source /, '').replace(/ interface (\S+)/, function (m0, n0) { return ' interface ' + (normIf(d, n0) || n0); }); d.nat.rules = d.nat.rules.filter(function (r) { return r.text !== 'ip nat inside source ' + y; }); d.nat.static = d.nat.static.filter(function (s) { return 'static ' + s.local + ' ' + s.global !== y; }); return; }
   if (/^ip dhcp pool /.test(x)) { var pn = x.split(/\s+/)[3]; delete d.dhcp.pools[pn]; d.blocks = d.blocks.filter(function (b) { return b.key !== 'ip dhcp pool ' + pn; }); return; }
   if (/^access-list /.test(x)) { delete d.acls[x.split(/\s+/)[1]]; return; }
   if (/^router (ospf|eigrp)/.test(x)) { var t = x.split(/\s+/); d.dyn[t[1]] = null; d.blocks = d.blocks.filter(function (b) { return b.key !== 'router ' + t[1] + ' ' + t[2]; }); return; }
@@ -2162,8 +2162,8 @@ function recGet(d, re) { for (var i = 0; i < d.rec.length; i++) { var m = re.exe
 C('c', 'crypto isakmp policy <n>', function (d, a) { if (!/^\d+$/.test(a[0]) || +a[0] < 1 || +a[0] > 10000) return INV; secBlock(d, 'crypto isakmp policy ' + a[0], 'config-isakmp', true); }, 'router');
 C('c', 'crypto isakmp key <k> address <*x>', function (d, a) { if (!okIp(a[1].split(' ')[0])) return INV; d.rec = d.rec.filter(function (l) { return l.indexOf('crypto isakmp key ') !== 0 || l.split(' ')[4] !== a[1].split(' ')[0]; }); recLine(d.rec, 'crypto isakmp key ' + a[0] + ' address ' + a[1]); }, 'router');
 C('c', 'crypto ipsec transform-set <n> <*x>', function (d, a) {
-  var tr = a[1].toLowerCase().split(/\s+/).filter(function (w) { return /^(esp-|ah-)/.test(w); });
-  if (!tr.length || tr.length > 4) return INV;
+  var ws = a[1].toLowerCase().split(/\s+/), tr = ws.filter(function (w, k) { return /^(esp-|ah-)/.test(w) || (/^(128|192|256)$/.test(w) && /^esp-(aes|gcm|gmac)/.test(ws[k - 1] || '')); });
+  if (!tr.length || tr.filter(function (w) { return !/^\d+$/.test(w); }).length > 4) return INV;
   d.blocks = d.blocks.filter(function (b) { return b.key.indexOf('crypto ipsec transform-set ' + a[0] + ' ') !== 0; });
   secBlock(d, 'crypto ipsec transform-set ' + a[0] + ' ' + tr.join(' '), 'cfg-crypto-trans', true);
 }, 'router');
@@ -6575,6 +6575,23 @@ function R(name, ports, preset) { return [name, 'router', { ports: ports, preset
 function S(name, ports) { return [name, 'switch', { ports: ports }]; }
 function P(name) { return [name, 'pc']; }
 function A(name, ports, preset) { return [name, 'asa', { ports: ports, preset: preset }]; }
+/* مشروع VPN: الكلية التقنية بمكة (الرئيسي) وفرع أضم — حالات جاهزة لكل مهمة */
+var VPN_ISP = ['enable', 'configure terminal', 'hostname R-ISP', 'interface g0/0', 'ip address 200.1.1.1 255.255.255.252', 'no shutdown', 'interface g0/1', 'ip address 200.2.2.1 255.255.255.252', 'no shutdown', 'interface g0/2', 'ip address 8.8.8.1 255.255.255.0', 'no shutdown', 'end'],
+  VPN_INET = ['ip 8.8.8.8 255.255.255.0 8.8.8.1'],
+  VPN_SWM = ['enable', 'configure terminal', 'hostname SW-Makkah', 'vlan 10', 'name Teachers', 'vlan 20', 'name Students', 'exit', 'interface f0/1', 'switchport mode trunk', 'interface f0/2', 'switchport mode access', 'switchport access vlan 10', 'interface f0/3', 'switchport mode access', 'switchport access vlan 20', 'end'],
+  VPN_SWA = ['enable', 'configure terminal', 'hostname SW-Adham', 'end'],
+  VPN_MK1 = ['enable', 'configure terminal', 'hostname R-Makkah', 'interface g0/1', 'no shutdown', 'interface g0/1.10', 'encapsulation dot1q 10', 'ip address 192.168.10.1 255.255.255.0', 'interface g0/1.20', 'encapsulation dot1q 20', 'ip address 192.168.20.1 255.255.255.0', 'exit', 'ip dhcp excluded-address 192.168.10.1', 'ip dhcp excluded-address 192.168.20.1', 'ip dhcp pool TEACHERS', 'network 192.168.10.0 255.255.255.0', 'default-router 192.168.10.1', 'dns-server 8.8.8.8', 'exit', 'ip dhcp pool STUDENTS', 'network 192.168.20.0 255.255.255.0', 'default-router 192.168.20.1', 'dns-server 8.8.8.8', 'end'],
+  VPN_MK2 = VPN_MK1.slice(0, -1).concat(['interface g0/0', 'ip address 200.1.1.2 255.255.255.252', 'no shutdown', 'ip nat outside', 'interface g0/1.10', 'ip nat inside', 'interface g0/1.20', 'ip nat inside', 'exit', 'ip route 0.0.0.0 0.0.0.0 200.1.1.1', 'access-list 1 permit 192.168.10.0 0.0.0.255', 'access-list 1 permit 192.168.20.0 0.0.0.255', 'ip nat inside source list 1 interface g0/0 overload', 'end']),
+  VPN_AD2 = ['enable', 'configure terminal', 'hostname R-Adham', 'interface g0/1', 'ip address 192.168.50.1 255.255.255.0', 'no shutdown', 'ip nat inside', 'interface g0/0', 'ip address 200.2.2.2 255.255.255.252', 'no shutdown', 'ip nat outside', 'exit', 'ip dhcp excluded-address 192.168.50.1', 'ip dhcp pool ADHAM', 'network 192.168.50.0 255.255.255.0', 'default-router 192.168.50.1', 'dns-server 8.8.8.8', 'exit', 'ip route 0.0.0.0 0.0.0.0 200.2.2.1', 'access-list 1 permit 192.168.50.0 0.0.0.255', 'ip nat inside source list 1 interface g0/0 overload', 'end'];
+function vpnDevs(mk, ad, pcs) {
+  var pc = function (n, on) { return [n, 'pc', on ? { preset: ['ip dhcp'] } : undefined]; };
+  return [R('R-Makkah', ['G0/0', 'G0/1'], mk), ['SW-Makkah', 'switch', { ports: ['F0/1', 'F0/2', 'F0/3'], preset: mk ? VPN_SWM : null }], R('R-Adham', ['G0/0', 'G0/1'], ad), ['SW-Adham', 'switch', { ports: ['F0/1', 'F0/2', 'F0/3'], preset: ad ? VPN_SWA : null }], R('R-ISP', ['G0/0', 'G0/1', 'G0/2'], VPN_ISP),
+    ['Internet', 'pc', { preset: VPN_INET }], pc('Teacher', pcs > 0), pc('Student', pcs > 0), pc('Adham-Staff', pcs > 1), pc('Adham-Student', pcs > 1)];
+}
+var VPN_LINKS = [L('R-ISP', 'G0/2', 'Internet', 'Fa0'), L('R-ISP', 'G0/0', 'R-Makkah', 'G0/0'), L('R-ISP', 'G0/1', 'R-Adham', 'G0/0'), L('R-Makkah', 'G0/1', 'SW-Makkah', 'F0/1'), L('SW-Makkah', 'F0/2', 'Teacher', 'Fa0'), L('SW-Makkah', 'F0/3', 'Student', 'Fa0'), L('R-Adham', 'G0/1', 'SW-Adham', 'F0/1'), L('SW-Adham', 'F0/2', 'Adham-Staff', 'Fa0'), L('SW-Adham', 'F0/3', 'Adham-Student', 'Fa0')],
+  VPN_POS = { 'R-ISP': [450, 50], 'Internet': [640, 50], 'R-Makkah': [200, 150], 'SW-Makkah': [200, 250], 'Teacher': [110, 350], 'Student': [290, 350], 'R-Adham': [700, 150], 'SW-Adham': [700, 250], 'Adham-Staff': [610, 350], 'Adham-Student': [790, 350] },
+  VPN_INFO = ['مكة (الرئيسي): VLAN 10 Teachers = 192.168.10.0/24 ، VLAN 20 Students = 192.168.20.0/24', 'R-Makkah: G0/1.10 = 192.168.10.1 ، G0/1.20 = 192.168.20.1 ، G0/0 = 200.1.1.2/30', 'SW-Makkah: F0/1 trunk نحو الموجه ، F0/2 = Teacher (VLAN 10) ، F0/3 = Student (VLAN 20)', 'أضم (الفرع): R-Adham G0/1 = 192.168.50.1/24 ، G0/0 = 200.2.2.2/30', 'R-ISP (مضبوط مسبقاً): G0/0 = 200.1.1.1 ، G0/1 = 200.2.2.1 ، G0/2 = 8.8.8.1 ، Internet = 8.8.8.8', 'الأجهزة تأخذ عناوينها من DHCP (يُستثنى عنوان البوابة .1 في كل شبكة)', 'VPN: سياسة ISAKMP 10 (aes 256 ، pre-share ، group 5) ، المفتاح secretkey', 'مجموعة التحويل VPN-SET = esp-aes 256 esp-sha-hmac ، الخريطة IPSEC-MAP 10 ، قائمة النفق 110 ، قائمة NAT 101'];
+
 function ipTask(dev, t, ifs, first, extra) {
   var h = first ? EC.slice() : [], ok = [];
   (extra || []).forEach(function (x) { h.push(x); });
@@ -7348,6 +7365,69 @@ var LABS = [
     ]
   },
   {
+    id: 'vpn-1', course: 'sec-232', title: 'المهمة 1: شبكة الكلية التقنية بمكة (مشروع VPN)', level: 'متوسط', min: 40, qn: 'المهمة 1',
+    desc: 'قسّم شبكة الكلية بمكة إلى VLAN للمدرسين وVLAN للطلاب، واضبط R-Makkah بواجهات فرعية (router-on-a-stick) وخادم DHCP لكل شبكة. (R-ISP مضبوط مسبقاً، وأضم في المهمة 2.)',
+    obj: ['يقوم بتكوين الشبكات المحلية الافتراضية (VLAN) والتوجيه فيما بينها', 'دعم الشبكات المتاحة والموثوقة باستخدام العنونة الديناميكية في IPv4'],
+    info: VPN_INFO,
+    devs: vpnDevs(null, null, 0), links: VPN_LINKS, pos: VPN_POS,
+    tasks: [
+      T('SW-Makkah', 'SW-Makkah: سمِّ الجهاز SW-Makkah، وأنشئ VLAN 10 باسم Teachers وVLAN 20 باسم Students', EC.concat(['hostname SW-Makkah', 'vlan 10', 'name Teachers', 'vlan 20', 'name Students']), [{ k: 'host', d: 'SW-Makkah', v: 'SW-Makkah' }, { k: 'vlan', d: 'SW-Makkah', id: 10, name: 'Teachers' }, { k: 'vlan', d: 'SW-Makkah', id: 20, name: 'Students' }]),
+      T('SW-Makkah', 'SW-Makkah: اجعل المنفذ f0/2 (المدرس) access في VLAN 10، والمنفذ f0/3 (الطالب) access في VLAN 20، والمنفذ f0/1 (نحو الموجه) trunk', ['exit', 'interface f0/2', 'switchport mode access', 'switchport access vlan 10', 'interface f0/3', 'switchport mode access', 'switchport access vlan 20', 'interface f0/1', 'switchport mode trunk'], [{ k: 'access', d: 'SW-Makkah', i: 'f0/2', vlan: 10 }, { k: 'access', d: 'SW-Makkah', i: 'f0/3', vlan: 20 }, { k: 'trunk', d: 'SW-Makkah', i: 'f0/1' }]),
+      T('R-Makkah', 'R-Makkah: سمِّ الجهاز R-Makkah وشغّل المنفذ g0/1، ثم أنشئ الواجهة الفرعية g0/1.10 (dot1q 10) بالعنوان 192.168.10.1/24 والواجهة g0/1.20 (dot1q 20) بالعنوان 192.168.20.1/24', EC.concat(['hostname R-Makkah', 'interface g0/1', 'no shutdown', 'interface g0/1.10', 'encapsulation dot1q 10', 'ip address 192.168.10.1 255.255.255.0', 'interface g0/1.20', 'encapsulation dot1q 20', 'ip address 192.168.20.1 255.255.255.0']), [{ k: 'noshut', d: 'R-Makkah', i: 'g0/1' }, { k: 'sub', d: 'R-Makkah', i: 'g0/1.10', vlan: 10, ip: '192.168.10.1', m: '255.255.255.0' }, { k: 'sub', d: 'R-Makkah', i: 'g0/1.20', vlan: 20, ip: '192.168.20.1', m: '255.255.255.0' }]),
+      T('R-Makkah', 'R-Makkah: استثنِ عنوانَي البوابتين 192.168.10.1 و192.168.20.1 من توزيع DHCP', ['exit', 'ip dhcp excluded-address 192.168.10.1', 'ip dhcp excluded-address 192.168.20.1'], has('R-Makkah', 'ip dhcp excluded-address 192.168.10.1', 'ip dhcp excluded-address 192.168.20.1')),
+      T('R-Makkah', 'R-Makkah: أنشئ المجمّع TEACHERS للشبكة 192.168.10.0/24 بالبوابة 192.168.10.1 وخادم DNS 8.8.8.8', ['ip dhcp pool TEACHERS', 'network 192.168.10.0 255.255.255.0', 'default-router 192.168.10.1', 'dns-server 8.8.8.8', 'exit'], bc('R-Makkah', 'ip dhcp pool TEACHERS', 'network 192.168.10.0 255.255.255.0', 'default-router 192.168.10.1')),
+      T('R-Makkah', 'R-Makkah: أنشئ المجمّع STUDENTS للشبكة 192.168.20.0/24 بالبوابة 192.168.20.1 وخادم DNS 8.8.8.8', ['ip dhcp pool STUDENTS', 'network 192.168.20.0 255.255.255.0', 'default-router 192.168.20.1', 'dns-server 8.8.8.8', 'exit'], bc('R-Makkah', 'ip dhcp pool STUDENTS', 'network 192.168.20.0 255.255.255.0', 'default-router 192.168.20.1')),
+      T('Teacher', 'Teacher: احصل على عنوان تلقائياً من DHCP (يجب أن يكون من الشبكة 192.168.10.0)', ['ip dhcp'], [{ k: 'dhcp', d: 'Teacher', net: '192.168.10.0', m: '255.255.255.0' }]),
+      T('Student', 'Student: احصل على عنوان تلقائياً من DHCP (يجب أن يكون من الشبكة 192.168.20.0)', ['ip dhcp'], [{ k: 'dhcp', d: 'Student', net: '192.168.20.0', m: '255.255.255.0' }]),
+      T('Teacher', 'Teacher: تحقق بإرسال ping إلى جهاز الطالب 192.168.20.2 (يمر عبر الموجه بين الـ VLANs)', ['ping 192.168.20.2'], [pingc('Teacher', '192.168.20.2')]),
+      T('R-Makkah', 'R-Makkah: اعرض العناوين الموزّعة بالأمر show ip dhcp binding', ['end', 'show ip dhcp binding'], [ranc('R-Makkah', 'show ip dhcp binding')])
+    ]
+  },
+  {
+    id: 'vpn-2', course: 'sec-232', title: 'المهمة 2: شبكة أضم والاتصال بالإنترنت (مشروع VPN)', level: 'متوسط', min: 45, qn: 'المهمة 2',
+    desc: 'اضبط شبكة فرع أضم وخادم DHCP فيه، ثم اربط الفرعين بمزود الخدمة بعنوان عام ومسار افتراضي وNAT overload. (المهمة 1 جاهزة.)',
+    obj: ['يكوّن خدمات ترجمة عناوين الشبكة (NAT) على جهاز التوجيه الطرفي', 'دعم الشبكات المتاحة والموثوقة باستخدام العنونة الديناميكية في IPv4'],
+    info: VPN_INFO,
+    devs: vpnDevs(VPN_MK1, null, 1), links: VPN_LINKS, pos: VPN_POS,
+    tasks: [
+      ipTask('R-Adham', 'R-Adham: اسم الجهاز وعناوين الواجهات', [['g0/1', '192.168.50.1', '255.255.255.0'], ['g0/0', '200.2.2.2', '255.255.255.252']], true, ['hostname R-Adham']),
+      T('R-Adham', 'R-Adham: استثنِ 192.168.50.1 من DHCP، وأنشئ المجمّع ADHAM للشبكة 192.168.50.0/24 بالبوابة 192.168.50.1 وخادم DNS 8.8.8.8', ['exit', 'ip dhcp excluded-address 192.168.50.1', 'ip dhcp pool ADHAM', 'network 192.168.50.0 255.255.255.0', 'default-router 192.168.50.1', 'dns-server 8.8.8.8', 'exit'], has('R-Adham', 'ip dhcp excluded-address 192.168.50.1').concat(bc('R-Adham', 'ip dhcp pool ADHAM', 'network 192.168.50.0 255.255.255.0', 'default-router 192.168.50.1'))),
+      T('Adham-Staff', 'Adham-Staff: احصل على عنوان تلقائياً من DHCP', ['ip dhcp'], [{ k: 'dhcp', d: 'Adham-Staff', net: '192.168.50.0', m: '255.255.255.0' }]),
+      T('Adham-Student', 'Adham-Student: احصل على عنوان تلقائياً من DHCP', ['ip dhcp'], [{ k: 'dhcp', d: 'Adham-Student', net: '192.168.50.0', m: '255.255.255.0' }]),
+      T('R-Makkah', 'R-Makkah: اضبط المنفذ g0/0 بالعنوان العام 200.1.1.2 وقناع 255.255.255.252 وشغّله', ['enable', 'configure terminal', 'interface g0/0', 'ip address 200.1.1.2 255.255.255.252', 'no shutdown'], [ipc('R-Makkah', 'g0/0', '200.1.1.2', '255.255.255.252')]),
+      T('R-Makkah', 'R-Makkah: أضف مساراً افتراضياً عبر مزود الخدمة 200.1.1.1', ['exit', 'ip route 0.0.0.0 0.0.0.0 200.1.1.1'], [rtc('R-Makkah', '0.0.0.0', '0.0.0.0', '200.1.1.1')]),
+      T('R-Adham', 'R-Adham: أضف مساراً افتراضياً عبر مزود الخدمة 200.2.2.1', ['ip route 0.0.0.0 0.0.0.0 200.2.2.1'], [rtc('R-Adham', '0.0.0.0', '0.0.0.0', '200.2.2.1')]),
+      T('Teacher', 'Teacher: جرّب ping إلى 8.8.8.8 (يفشل لأن العنوان الخاص لا يمر في الإنترنت قبل NAT)', ['ping 8.8.8.8'], [{ k: 'pingfail', d: 'Teacher', ip: '8.8.8.8' }]),
+      T('R-Makkah', 'R-Makkah: اجعل g0/1.10 وg0/1.20 داخلية وg0/0 خارجية، واسمح بالشبكتين 192.168.10.0 و192.168.20.0 في القائمة 1، وفعّل NAT overload على g0/0', ['interface g0/1.10', 'ip nat inside', 'interface g0/1.20', 'ip nat inside', 'interface g0/0', 'ip nat outside', 'exit', 'access-list 1 permit 192.168.10.0 0.0.0.255', 'access-list 1 permit 192.168.20.0 0.0.0.255', 'ip nat inside source list 1 interface g0/0 overload'], [].concat(ic('R-Makkah', 'g0/1.10', 'ip nat inside'), ic('R-Makkah', 'g0/1.20', 'ip nat inside'), ic('R-Makkah', 'g0/0', 'ip nat outside'), has('R-Makkah', 'access-list 1 permit 192.168.10.0 0.0.0.255', 'access-list 1 permit 192.168.20.0 0.0.0.255', 'ip nat inside source list 1 interface GigabitEthernet0/0 overload'))),
+      T('R-Adham', 'R-Adham: اجعل g0/1 داخلية وg0/0 خارجية، واسمح بالشبكة 192.168.50.0 في القائمة 1، وفعّل NAT overload على g0/0', ['interface g0/1', 'ip nat inside', 'interface g0/0', 'ip nat outside', 'exit', 'access-list 1 permit 192.168.50.0 0.0.0.255', 'ip nat inside source list 1 interface g0/0 overload'], [].concat(ic('R-Adham', 'g0/1', 'ip nat inside'), ic('R-Adham', 'g0/0', 'ip nat outside'), has('R-Adham', 'access-list 1 permit 192.168.50.0 0.0.0.255', 'ip nat inside source list 1 interface GigabitEthernet0/0 overload'))),
+      T('Teacher', 'Teacher: ping إلى 8.8.8.8 بعد NAT', ['ping 8.8.8.8'], [pingc('Teacher', '8.8.8.8')]),
+      T('Adham-Staff', 'Adham-Staff: ping إلى 8.8.8.8 بعد NAT', ['ping 8.8.8.8'], [pingc('Adham-Staff', '8.8.8.8')]),
+      T('Adham-Staff', 'Adham-Staff: جرّب ping إلى جهاز الطالب في مكة 192.168.20.2 (يفشل: الشبكات الخاصة لا تمر عبر الإنترنت، وهذا ما تحله المهمة 3)', ['ping 192.168.20.2'], [{ k: 'pingfail', d: 'Adham-Staff', ip: '192.168.20.2' }]),
+      T('R-Makkah', 'R-Makkah: اعرض جدول الترجمة بالأمر show ip nat translations', ['end', 'show ip nat translations'], [ranc('R-Makkah', 'show ip nat translations'), { k: 'xl', d: 'R-Makkah', global: '200.1.1.2' }])
+    ]
+  },
+  {
+    id: 'vpn-3', course: 'sec-232', title: 'المهمة 3: نفق IPsec بين مكة وأضم (مشروع VPN)', level: 'متقدم', min: 60, qn: 'المهمة 3',
+    desc: 'اربط شبكتي مكة وأضم بنفق IPsec مشفّر فوق الإنترنت، واستثنِ حركة النفق من NAT حتى يعمل. (المهمتان 1 و2 جاهزتان.)',
+    obj: ['يشرح الغرض من الشبكات الخاصة الإفتراضية VPNs', 'يشرح كيفية تشغيل IPsec VPNs', 'يعد VPN  موقع الى موقع باستخدام سطر الأوامر'],
+    info: VPN_INFO,
+    devs: vpnDevs(VPN_MK2, VPN_AD2, 2), links: VPN_LINKS, pos: VPN_POS,
+    tasks: [
+      T('R-Makkah', 'R-Makkah: أنشئ القائمة 110 لحركة النفق: من 192.168.10.0/24 ومن 192.168.20.0/24 إلى 192.168.50.0/24', ['enable', 'configure terminal', 'access-list 110 permit ip 192.168.10.0 0.0.0.255 192.168.50.0 0.0.0.255', 'access-list 110 permit ip 192.168.20.0 0.0.0.255 192.168.50.0 0.0.0.255'], has('R-Makkah', 'access-list 110 permit ip 192.168.10.0 0.0.0.255 192.168.50.0 0.0.0.255', 'access-list 110 permit ip 192.168.20.0 0.0.0.255 192.168.50.0 0.0.0.255')),
+      T('R-Adham', 'R-Adham: أنشئ القائمة 110 المعاكسة: من 192.168.50.0/24 إلى 192.168.10.0/24 وإلى 192.168.20.0/24', ['enable', 'configure terminal', 'access-list 110 permit ip 192.168.50.0 0.0.0.255 192.168.10.0 0.0.0.255', 'access-list 110 permit ip 192.168.50.0 0.0.0.255 192.168.20.0 0.0.0.255'], has('R-Adham', 'access-list 110 permit ip 192.168.50.0 0.0.0.255 192.168.10.0 0.0.0.255', 'access-list 110 permit ip 192.168.50.0 0.0.0.255 192.168.20.0 0.0.0.255')),
+      T('R-Makkah', 'R-Makkah: سياسة ISAKMP رقم 10 (تشفير aes 256، توثيق pre-share، المجموعة 5) والمفتاح secretkey مع النظير 200.2.2.2', ['crypto isakmp policy 10', 'encryption aes 256', 'authentication pre-share', 'group 5', 'exit', 'crypto isakmp key secretkey address 200.2.2.2'], bc('R-Makkah', 'crypto isakmp policy 10', 'encryption aes 256', 'authentication pre-share', 'group 5').concat(has('R-Makkah', 'crypto isakmp key secretkey address 200.2.2.2'))),
+      T('R-Adham', 'R-Adham: سياسة ISAKMP رقم 10 (تشفير aes 256، توثيق pre-share، المجموعة 5) والمفتاح secretkey مع النظير 200.1.1.2', ['crypto isakmp policy 10', 'encryption aes 256', 'authentication pre-share', 'group 5', 'exit', 'crypto isakmp key secretkey address 200.1.1.2'], bc('R-Adham', 'crypto isakmp policy 10', 'encryption aes 256', 'authentication pre-share', 'group 5').concat(has('R-Adham', 'crypto isakmp key secretkey address 200.1.1.2'))),
+      T('R-Makkah', 'R-Makkah: مجموعة التحويل VPN-SET (esp-aes 256 esp-sha-hmac)، والخريطة IPSEC-MAP 10 بالنظير 200.2.2.2 والقائمة 110، وطبّقها على g0/0', ['crypto ipsec transform-set VPN-SET esp-aes 256 esp-sha-hmac', 'crypto map IPSEC-MAP 10 ipsec-isakmp', 'set peer 200.2.2.2', 'set transform-set VPN-SET', 'match address 110', 'exit', 'interface g0/0', 'crypto map IPSEC-MAP', 'exit'], has('R-Makkah', 'crypto ipsec transform-set VPN-SET esp-aes 256 esp-sha-hmac').concat(bc('R-Makkah', 'crypto map IPSEC-MAP 10 ipsec-isakmp', 'set peer 200.2.2.2', 'set transform-set VPN-SET', 'match address 110'), ic('R-Makkah', 'g0/0', 'crypto map IPSEC-MAP'))),
+      T('R-Adham', 'R-Adham: مجموعة التحويل VPN-SET (esp-aes 256 esp-sha-hmac)، والخريطة IPSEC-MAP 10 بالنظير 200.1.1.2 والقائمة 110، وطبّقها على g0/0', ['crypto ipsec transform-set VPN-SET esp-aes 256 esp-sha-hmac', 'crypto map IPSEC-MAP 10 ipsec-isakmp', 'set peer 200.1.1.2', 'set transform-set VPN-SET', 'match address 110', 'exit', 'interface g0/0', 'crypto map IPSEC-MAP', 'exit'], has('R-Adham', 'crypto ipsec transform-set VPN-SET esp-aes 256 esp-sha-hmac').concat(bc('R-Adham', 'crypto map IPSEC-MAP 10 ipsec-isakmp', 'set peer 200.1.1.2', 'set transform-set VPN-SET', 'match address 110'), ic('R-Adham', 'g0/0', 'crypto map IPSEC-MAP'))),
+      T('Adham-Staff', 'Adham-Staff: جرّب ping إلى جهاز الطالب في مكة 192.168.20.2 (يفشل: NAT يترجم الحركة قبل التشفير فلا تطابق القائمة 110)', ['ping 192.168.20.2'], [{ k: 'pingfail', d: 'Adham-Staff', ip: '192.168.20.2' }]),
+      T('R-Makkah', 'R-Makkah: استثنِ حركة النفق من NAT: أنشئ القائمة 101 (ترفض من 192.168.10.0 و192.168.20.0 إلى 192.168.50.0، وتسمح بالشبكتين إلى any)، واستبدل بها القائمة 1 في قاعدة NAT', ['access-list 101 deny ip 192.168.10.0 0.0.0.255 192.168.50.0 0.0.0.255', 'access-list 101 deny ip 192.168.20.0 0.0.0.255 192.168.50.0 0.0.0.255', 'access-list 101 permit ip 192.168.10.0 0.0.0.255 any', 'access-list 101 permit ip 192.168.20.0 0.0.0.255 any', 'no ip nat inside source list 1 interface g0/0 overload', 'ip nat inside source list 101 interface g0/0 overload', 'end', 'clear ip nat translation *'], has('R-Makkah', 'access-list 101 deny ip 192.168.10.0 0.0.0.255 192.168.50.0 0.0.0.255', 'access-list 101 deny ip 192.168.20.0 0.0.0.255 192.168.50.0 0.0.0.255', 'ip nat inside source list 101 interface GigabitEthernet0/0 overload').concat([{ k: 'nonat1', d: 'R-Makkah' }])),
+      T('R-Adham', 'R-Adham: استثنِ حركة النفق من NAT: أنشئ القائمة 101 (ترفض من 192.168.50.0 إلى 192.168.10.0 وإلى 192.168.20.0، وتسمح بـ 192.168.50.0 إلى any)، واستبدل بها القائمة 1 في قاعدة NAT', ['access-list 101 deny ip 192.168.50.0 0.0.0.255 192.168.10.0 0.0.0.255', 'access-list 101 deny ip 192.168.50.0 0.0.0.255 192.168.20.0 0.0.0.255', 'access-list 101 permit ip 192.168.50.0 0.0.0.255 any', 'no ip nat inside source list 1 interface g0/0 overload', 'ip nat inside source list 101 interface g0/0 overload', 'end', 'clear ip nat translation *'], has('R-Adham', 'access-list 101 deny ip 192.168.50.0 0.0.0.255 192.168.10.0 0.0.0.255', 'access-list 101 deny ip 192.168.50.0 0.0.0.255 192.168.20.0 0.0.0.255', 'ip nat inside source list 101 interface GigabitEthernet0/0 overload').concat([{ k: 'nonat1', d: 'R-Adham' }])),
+      T('Adham-Staff', 'Adham-Staff: ping إلى جهاز الطالب في مكة 192.168.20.2 عبر النفق', ['ping 192.168.20.2'], [pingc('Adham-Staff', '192.168.20.2')]),
+      T('R-Adham', 'R-Adham: تحقق من النفق بالأمرين show crypto isakmp sa وshow crypto ipsec sa', ['show crypto isakmp sa', 'show crypto ipsec sa'], [ranc('R-Adham', 'show crypto isakmp sa'), { k: 'sa', d: 'R-Adham' }]),
+      T('Teacher', 'Teacher: تأكد أن الإنترنت ما زال يعمل بعد الاستثناء (ping 8.8.8.8)', ['ping 8.8.8.8'], [pingc('Teacher', '8.8.8.8')])
+    ]
+  },
+  {
     id: 'asa-basic', course: 'sec-232', title: 'إعداد جدار الحماية ASA (الواجهات وNAT وسياسة DMZ)', level: 'متقدم', min: 100, qn: 'السؤال 2',
     desc: 'اضبط ASA: الواجهات ومستويات الأمان والمسار الافتراضي وNAT وفحص ICMP وخادم DMZ. (R1 وR2 وR3 مضبوطة مسبقاً.)',
     obj: ['يشرح كيفية عمل ASA كجدار حماية', 'يهيئ جدار الحماية ASA'],
@@ -7532,6 +7612,7 @@ function evalCheck(l, c, ti) {
     case 'has': return cfgText(d).indexOf(norm(c.s)) >= 0;
     case 'icfg': return ifaceSection(d, n || c.i).indexOf(norm(c.s)) >= 0;
     case 'bcfg': { var hit = false; d.blocks.forEach(function (b) { if (norm(b.key).indexOf(norm(c.key)) === 0 && b.lines.some(function (x) { return norm(x) === norm(c.s); })) hit = true; if (norm(b.key).indexOf(norm(c.key)) === 0 && norm(c.s) === norm(b.key)) hit = true; }); return hit; }
+    case 'nonat1': return !!d.nat && !d.nat.rules.some(function (r) { return r.acl === '1'; });
     case 'xl': return d.xl.some(function (x) { return x.global === c.global; }) || d.nat.static.some(function (s) { return s.global === c.global && d.ran.has('show ip nat translations'); });
     case 'ospfnbr': return adjacencies(l, d, 'ospf').length >= c.n;
     case 'eigrpnbr': return adjacencies(l, d, 'eigrp').length >= c.n;
@@ -7594,7 +7675,7 @@ function buildLab(def) {
   if (typeof wsEnvRestore === 'function') wsEnvRestore(lab);
   lab.order.forEach(function (n) {
     var d = lab.devs[n], pre = d.opt && d.opt.preset;
-    if (pre && pre.length) { d.mode = 'u'; execAll(d, pre, lab); d.mode = d.type === 'pc' ? 'x' : 'u'; d.startup = snap(d); }
+    if (pre && pre.length) { d.mode = d.type === 'pc' ? 'x' : 'u'; execAll(d, pre, lab); d.mode = d.type === 'pc' ? 'x' : 'u'; d.startup = snap(d); }
   });
   return lab;
 }
