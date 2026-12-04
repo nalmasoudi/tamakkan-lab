@@ -45,8 +45,12 @@ body.simple #lab:has(#wui[hidden]) .qtxt{font-size:15px!important;line-height:1.
 body.simple.lab-kb #lab:has(#wui[hidden]) .qbar:not(.open) .qtxt{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical;overflow:hidden!important}
 body.simple.lab-kb #lab:has(#wui[hidden]) .qbar button:not(#qDev){width:30px;height:30px}
 body.simple:not(.lab-kb) #lab:has(#wui[hidden]) #termOut{margin-top:0}
-#qHintBox .qcodes{max-height:min(22vh,190px)!important}
-body.simple.lab-kb #qHintBox .qcodes{max-height:13vh!important}
+#qHintBox .qcodes{max-height:min(40vh,300px)!important;gap:3px!important;touch-action:pan-y;overscroll-behavior:contain}
+body.simple.lab-kb #qHintBox .qcodes{max-height:24vh!important}
+#qHintBox code{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace!important;word-break:normal!important;overflow-wrap:anywhere;padding:4px 8px!important;border:1px solid transparent;cursor:pointer;text-align:left}
+#qHintBox code.cur{border-color:var(--gold,#B89B5E);background:color-mix(in srgb,var(--gold,#B89B5E) 20%,transparent)}
+#qHintBox code.done{opacity:.5}
+#qHintBox .qmore{margin:6px 0 0;font-size:12px;color:var(--muted,#667);text-align:center}
 body.simple.lab-kb #qHintBox{padding:6px;margin-top:4px}
 body.simple.lab-kb #lab:has(#wui[hidden]) #qHintRow .btn{min-height:32px!important;font-size:13px!important}
 body.simple.showdiag.lab-kb #lab:has(#wui[hidden]) #miniTopo{height:clamp(110px,19vh,170px)!important}
@@ -9577,7 +9581,7 @@ attachDrag('mini'); attachDrag('topo');
   var ci = $('#cmd'); if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter') setTimeout(function () { term.scrollLeft = 0; }, 0); });
   document.addEventListener('touchmove', function (e) {
     if (!document.body.classList.contains('fixterm') || document.getElementById('rep')) return;
-    if (e.target.closest && e.target.closest('#term,#miniTopo,#devTabs,#chips,#rep,#pcsheet,.wdrw')) return;
+    if (e.target.closest && e.target.closest('#term,#miniTopo,#devTabs,#chips,#rep,#pcsheet,#winsheet,#qHintBox .qcodes,.wdrw')) return;
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
 })();
@@ -12671,13 +12675,30 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
     var L = lines(k.t);
     if (b.id === 'qRun') { var f2 = document.getElementById('form'); if (f2) { if (f2.requestSubmit) f2.requestSubmit(); else f2.dispatchEvent(new Event('submit', { cancelable: true })); } return; }
     if (b.id === 'qFill') {
-      var c = document.getElementById('cmd'); if (c && L.length) { c.value = L[idx % L.length]; idx++; c.focus(); var f = document.getElementById('qFill'); if (f) f.textContent = idx >= L.length ? 'اكتب من البداية' : 'اكتب الأمر التالي (' + (idx + 1) + ' من ' + L.length + ')'; } return;
+      var c = document.getElementById('cmd'); if (c && L.length) { var at = idx % L.length; c.value = L[at]; idx = at + 1; c.focus(); qMark(document.getElementById('qHintBox'), at); var f = document.getElementById('qFill'); if (f) f.textContent = idx >= L.length ? 'اكتب من البداية' : 'اكتب الأمر التالي (' + (idx + 1) + ' من ' + L.length + ')'; } return;
     }
     if (!box.hidden) { box.hidden = true; return; }
     document.body.classList.remove('showdiag'); var db0 = document.getElementById('qDiagBtn'); if (db0) db0.textContent = '🗺 أرني التصميم';
     idx = 0; tn = k.n; box.setAttribute('data-n', k.n);
-    box.innerHTML = L.length ? '<div class="qbtns"><button type="button" class="btn pri" id="qFill">اكتب الأمر التالي (1 من ' + L.length + ')</button><button type="button" class="btn" id="qRun">↵ نفّذ</button></div><div class="qcodes">' + L.map(function (l, i) { return '<code dir="ltr">' + (i + 1) + '. ' + esc2(l) + '</code>'; }).join('') + '</div>' : '<p class="note">هذه الخطوة تُنفّذ بالضغط على الشاشة.</p>';
-    box.hidden = false;
+    box.innerHTML = L.length ? '<div class="qbtns"><button type="button" class="btn pri" id="qFill">اكتب الأمر التالي (1 من ' + L.length + ')</button><button type="button" class="btn" id="qRun">↵ نفّذ</button></div><div class="qcodes">' + L.map(function (l, i) { return '<code dir="ltr" data-qi="' + i + '"' + (i ? '' : ' class="cur"') + '>' + (i + 1) + '. ' + esc2(l) + '</code>'; }).join('') + '</div><p class="qmore"></p>' : '<p class="note">هذه الخطوة تُنفّذ بالضغط على الشاشة.</p>';
+    box.hidden = false; qMark(box, 0);
+  });
+  function qMore(box) {
+    var w = box.querySelector('.qcodes'), m = box.querySelector('.qmore'); if (!w || !m) return;
+    var hid = 0, wb = w.scrollTop + w.clientHeight; box.querySelectorAll('.qcodes code').forEach(function (c) { if (c.offsetTop - w.offsetTop + 4 > wb) hid++; });
+    m.textContent = (hid ? '↓ اسحب القائمة: ' + hid + (hid > 1 ? ' أوامر أخرى' : ' أمر آخر') + ' · ' : '') + 'المس أي أمر لكتابته';
+  }
+  function qMark(box, at) {
+    var cs = box.querySelectorAll('.qcodes code'), w = box.querySelector('.qcodes'); if (!w) return;
+    cs.forEach(function (c, i) { c.classList.toggle('cur', i === at); c.classList.toggle('done', i < at); });
+    var cur = cs[at]; if (cur) { var top = cur.offsetTop - w.offsetTop, bot = top + cur.offsetHeight; if (top < w.scrollTop) w.scrollTop = top - 4; else if (bot > w.scrollTop + w.clientHeight) w.scrollTop = bot - w.clientHeight + 4; }
+    qMore(box);
+  }
+  document.addEventListener('scroll', function (e) { var w = e.target; if (w && w.classList && w.classList.contains('qcodes')) qMore(document.getElementById('qHintBox')); }, true);
+  document.addEventListener('click', function (e) {
+    var cd = e.target.closest && e.target.closest('#qHintBox code[data-qi]'); if (!cd) return;
+    var k = task(); if (!k) return; var L = lines(k.t), i = +cd.getAttribute('data-qi'), c = document.getElementById('cmd');
+    if (c && L[i] != null) { c.value = L[i]; idx = i + 1; try { c.focus({ preventScroll: true }); } catch (x) { c.focus(); } var f = document.getElementById('qFill'); if (f) f.textContent = idx >= L.length ? 'اكتب من البداية' : 'اكتب الأمر التالي (' + (idx + 1) + ' من ' + L.length + ')'; qMark(document.getElementById('qHintBox'), i); }
   });
   new MutationObserver(function () { var l = document.getElementById('lab'); if (l && !l.hidden) ensure(); }).observe(document.getElementById('lab'), { attributes: true, attributeFilter: ['hidden'] });
   ensure();
@@ -12717,7 +12738,7 @@ document.addEventListener('pointerdown', function (e) {
 })();
 /* أزرار الوضع المبسّط لا تسرق التركيز من سطر الأوامر، فتبقى لوحة المفاتيح مفتوحة */
 (function () {
-  function hold(e) { if (!document.body.classList.contains('lab-kb')) return; var b = e.target.closest && e.target.closest('#qHintRow button, #qbar button, #qbar .qmid'); if (b && e.cancelable) e.preventDefault(); }
+  function hold(e) { if (!document.body.classList.contains('lab-kb')) return; var b = e.target.closest && e.target.closest('#qHintRow button, #qHintBox code, #qbar button, #qbar .qmid'); if (b && e.cancelable) e.preventDefault(); }
   document.addEventListener('mousedown', hold, true); document.addEventListener('pointerdown', hold, true);
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#qHintRow button'); if (!b || !document.body.classList.contains('lab-kb')) return;
