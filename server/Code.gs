@@ -92,9 +92,8 @@ function stRegister_(b) {
   if (name.length < 3) return { ok: false, err: 'اكتب اسمك الثلاثي.' };
   if (pw.length < 6) return { ok: false, err: 'كلمة السر 6 خانات على الأقل.' };
   if (findRow_('users', 0, id)) return { ok: false, err: 'هذا الرقم مسجّل مسبقًا. سجّل دخولك، أو اطلب من مدرّبك إعادة تعيين كلمة السر.' };
-  if (!b.sec) return { ok: false, err: 'اكتب رمز الشعبة (تجده في رابط الدعوة أو عند مدرّبك).' };
-  var sec = section_(b.sec);
-  if (!sec) return { ok: false, err: 'رمز الشعبة غير صحيح أو الشعبة مغلقة.' };
+  /* رمز الشعبة اختياري: يُضاف تلقائيًا إذا دخل المتدرب من رابط دعوة صحيح */
+  var sec = b.sec ? section_(b.sec) : null;
   var salt = rand_(16), now = new Date();
   sheet_('users').appendRow([id, name, salt, hashPw_(normPw_(pw), salt), now, now, sec ? sec.code : '']);
   return stLoginOk_(findRow_('users', 0, id));
