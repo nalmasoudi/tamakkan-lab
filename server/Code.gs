@@ -289,6 +289,41 @@ function resetAdmin() {
   Logger.log('تم حذف حساب المسؤول. افتح بوابة المدرّبين وأنشئه من جديد.');
 }
 
+/* ===================== التحديث التلقائي من GitHub =====================
+   الخادم يحدّث نفسه: كل ساعة يقرأ server/Code.gs من GitHub، وإذا تغيّر ينشر نسخة جديدة على نفس الرابط.
+   الإعداد مرة واحدة: فعّل Google Apps Script API من https://script.google.com/home/usersettings
+   ثم اختر setupAutoUpdate من القائمة واضغط Run ووافق على الصلاحيات. */
+var AU_SRC = 'https://raw.githubusercontent.com/nalmasoudi/tamakkan-lab/main/server/Code.gs';
+var AU_DEPLOY = 'AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZDUwocbEPzbtibKult3CIvuNoTXvrfEl9Wty6sdNVK';
+function setupAutoUpdate() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoUpdate') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('autoUpdate').timeBased().everyHours(1).create();
+  Logger.log(autoUpdate_(true));
+}
+function autoUpdate() { Logger.log(autoUpdate_(false)); }
+function autoUpdate_(force) {
+  var id = ScriptApp.getScriptId(), H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, api = 'https://script.googleapis.com/v1/projects/' + id;
+  var call = function (method, path, body) {
+    var o = { method: method, headers: H, muteHttpExceptions: true, contentType: 'application/json' }; if (body) o.payload = JSON.stringify(body);
+    var r = UrlFetchApp.fetch(api + path, o), t = r.getContentText();
+    if (r.getResponseCode() >= 300) throw new Error(method + ' ' + path + ' → ' + r.getResponseCode() + ': ' + t.slice(0, 300));
+    return t ? JSON.parse(t) : {};
+  };
+  var src = UrlFetchApp.fetch(AU_SRC + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (src.getResponseCode() !== 200) return 'تعذّر قراءة الملف من GitHub: ' + src.getResponseCode();
+  var code = src.getContentText();
+  if (code.indexOf('function doPost') < 0 || code.indexOf('function autoUpdate_') < 0) return 'الملف في GitHub غير مكتمل، لم يُحدَّث شيء.';
+  var cur = call('get', '/content'), files = cur.files || [], hit = null;
+  files.forEach(function (f) { if (!hit && f.type === 'SERVER_JS' && String(f.source).indexOf('function doPost') >= 0) hit = f; });
+  if (!hit) return 'لم أجد ملف الخادم داخل المشروع.';
+  var changed = hit.source !== code;
+  if (!changed && !force) return 'لا يوجد تحديث.';
+  if (changed) { hit.source = code; call('put', '/content', { files: files }); }
+  var v = call('post', '/versions', { description: 'تحديث تلقائي من GitHub ' + new Date().toISOString().slice(0, 16) });
+  call('put', '/deployments/' + AU_DEPLOY, { deploymentConfig: { scriptId: id, versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: 'تحديث تلقائي (نسخة ' + v.versionNumber + ')' } });
+  return 'تم النشر: نسخة ' + v.versionNumber + (changed ? ' (كود جديد من GitHub)' : '');
+}
+
 function doGet(e) {
   var cache = CacheService.getScriptCache(), hit = cache.get('stats');
   if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
