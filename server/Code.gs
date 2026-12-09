@@ -281,6 +281,14 @@ function doPost(e) {
 }
 
 /* إحصاءات مجمّعة فقط — لا تُرجع أي بيانات شخصية */
+/* لنسيان كلمة مرور المسؤول: شغّل هذه الدالة مرة واحدة من محرر Apps Script (اختر resetAdmin ثم Run).
+   تحذف حساب admin فقط، فتظهر شاشة «إعداد حساب المسؤول» من جديد في بوابة المدرّبين. لا تمس المتدربين ولا الشعب. */
+function resetAdmin() {
+  var sh = sheet_('staff'), rows = rows_('staff');
+  for (var k = rows.length - 1; k >= 0; k--) if (rows[k][2] === 'admin') sh.deleteRow(k + 2);
+  Logger.log('تم حذف حساب المسؤول. افتح بوابة المدرّبين وأنشئه من جديد.');
+}
+
 function doGet(e) {
   var cache = CacheService.getScriptCache(), hit = cache.get('stats');
   if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
