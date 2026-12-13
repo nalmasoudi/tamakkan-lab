@@ -12572,6 +12572,12 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
       return;
     }
     var id = profNorm($('#tlId').value), pw = $('#tlPw').value;
+    if (id === 'admin') {
+      if (!pw) return msg('tlM', 'اكتب كلمة مرور المسؤول.', 'bad');
+      busy(btn, true); msg('tlM', 'دخول المسؤول…');
+      api('tr_login', { id: 'admin', pw: pw }).then(function (r) { busy(btn, false); if (r.ok) { tSet(r); afterLogin(); return; } if (/غير موجود/.test(r.err || '')) return openLogin(); msg('tlM', r.err, 'bad'); }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
+      return;
+    }
     if (!/^[0-9a-z]{4,16}$/.test(id)) return msg('tlM', 'اكتب رقمك التدريبي (4 إلى 16 خانة).', 'bad');
     if (f.id === 'tlLog') {
       if (!pw) return msg('tlM', 'اكتب كلمة السر.', 'bad');
