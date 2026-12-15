@@ -12509,18 +12509,16 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
   function cardOut() {
     var reg = MODE === 'reg';
     return '<div class="tl-card">' + invite() +
-      '<div class="tl-tabs" role="tablist"><button type="button" role="tab" data-tl="tab" data-m="login" aria-selected="' + !reg + '">تسجيل الدخول</button><button type="button" role="tab" data-tl="tab" data-m="reg" aria-selected="' + reg + '">حساب جديد</button></div>' +
       (reg
-        ? '<h3>أنشئ حسابك مرة واحدة</h3><p class="tl-sub">ويرجع لك تقدّمك من أي جهاز، ويتابعك مدرّبك أولًا بأول.</p>' +
-          '<form class="tl-form" id="tlReg" autocomplete="on"><label class="fld"><span>الرقم التدريبي</span><input id="tlId" class="ltr" inputmode="numeric" autocomplete="username" placeholder="مثال: 44110022"></label>' +
+        ? '<h3>أول دخول لك</h3><p class="tl-sub">اكتب اسمك مرة واحدة، وبعدها تدخل برقمك التدريبي فقط.</p>' +
+          '<form class="tl-form" id="tlReg" autocomplete="on"><label class="fld"><span>الرقم التدريبي</span><input id="tlId" class="ltr" inputmode="numeric" autocomplete="username"></label>' +
           '<label class="fld"><span>الاسم الثلاثي</span><input id="tlName" autocomplete="name" placeholder="كما في السجل"></label>' +
-          pwField('tlPw', '6 خانات على الأقل', 'new-password') +
-          '<p class="tl-msg" id="tlM"></p><button class="btn pri" style="width:100%">إنشاء الحساب</button></form>'
-        : '<h3>أهلًا بك في تمكّن لاب</h3><p class="tl-sub">ادخل برقمك التدريبي لتكمل من حيث توقفت.</p>' +
-          '<form class="tl-form" id="tlLog" autocomplete="on"><label class="fld"><span>الرقم التدريبي</span><input id="tlId" class="ltr" inputmode="numeric" autocomplete="username"></label>' +
-          pwField('tlPw', '', 'current-password') +
           '<p class="tl-msg" id="tlM"></p><button class="btn pri" style="width:100%">دخول</button>' +
-          '<div class="tl-row" style="justify-content:space-between;margin-top:6px"><button type="button" class="tl-link" data-tl="forgot">نسيت كلمة السر؟</button><button type="button" class="tl-link" data-tl="tab" data-m="reg">ليس لديك حساب؟</button></div></form>') +
+          '<div class="tl-row" style="margin-top:6px"><button type="button" class="tl-link" data-tl="tab" data-m="login">‹ رجوع</button></div></form>'
+        : '<h3>أهلًا بك في تمكّن لاب</h3><p class="tl-sub">ادخل برقمك التدريبي فقط، بدون كلمة سر.</p>' +
+          '<form class="tl-form" id="tlLog" autocomplete="on"><label class="fld"><span>الرقم التدريبي</span><input id="tlId" class="ltr" inputmode="numeric" autocomplete="username" placeholder="مثال: 44110022"></label>' +
+          '<div id="tlPwW" hidden>' + pwField('tlPw', 'كلمة مرور المسؤول', 'current-password') + '</div>' +
+          '<p class="tl-msg" id="tlM"></p><button class="btn pri" style="width:100%">دخول</button></form>') +
       '<button type="button" class="tl-link tl-guest" data-tl="guest">تصفّح كضيف (تقدّمك يُحفظ على هذا الجهاز فقط)</button></div>';
   }
   function cardGuest() {
@@ -12539,8 +12537,7 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
     return '<div class="tl-card"><div class="tl-me"><div class="tl-av">' + E(initials(ME.name)) + '</div><div><b>أهلًا ' + E(first(ME.name)) + '</b><small><span class="mono">' + E(ME.id) + '</span>·<span>' + n + ' تجربة منجزة</span>·<span id="tlSync"></span></small></div></div>' +
       (secs.length ? '<div class="tl-secs">' + secs.map(secHtml).join('') + '</div>' : '') +
       '<div id="tlJoinBox" hidden><form class="tl-row" id="tlJoin" style="margin-top:10px"><input id="tlJc" class="ltr" autocapitalize="characters" placeholder="رمز الشعبة" style="flex:1;min-width:0;font:16px var(--font-mono);padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-height:42px"><button class="btn pri">انضمام</button></form></div>' +
-      '<div id="tlPwBox" hidden><form class="tl-form" id="tlChPw" style="margin-top:10px">' + pwField('cpOld', 'كلمة السر الحالية', 'current-password').replace('<span>كلمة السر</span>', '<span>كلمة السر الحالية</span>') + pwField('cpNew', '6 خانات على الأقل', 'new-password').replace('<span>كلمة السر</span>', '<span>كلمة السر الجديدة</span>') + '<button class="btn pri">حفظ كلمة السر</button></form></div>' +
-      '<p class="tl-msg" id="tlM"></p><div class="tl-acts"><button class="btn pri" data-tl="go">متابعة التدريب</button><button class="btn" data-tl="pwopen">تغيير كلمة السر</button><button class="btn" data-tl="out">خروج</button></div></div>';
+      '<p class="tl-msg" id="tlM"></p><div class="tl-acts"><button class="btn pri" data-tl="go">متابعة التدريب</button><button class="btn" data-tl="out">خروج</button></div></div>';
   }
   renderProf = function () {
     var el = $('#prof'); if (!el) return;
@@ -12571,32 +12568,35 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
       busy(btn, true); api('st_chpw', { tok: TOK, old: o, pw: n }).then(function (r) { busy(btn, false); if (r.auth) return expired(); if (!r.ok) return msg('tlM', r.err, 'bad'); $('#tlPwBox').hidden = true; msg('tlM', 'تم تغيير كلمة السر ✔', 'ok'); }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
       return;
     }
-    var id = profNorm($('#tlId').value), pw = $('#tlPw').value;
+    var id = profNorm($('#tlId').value), pw = ($('#tlPw') || {}).value || '';
     if (id === 'admin') {
+      var pwW = $('#tlPwW'); if (pwW && pwW.hidden) { pwW.hidden = false; $('#tlPw').focus(); return msg('tlM', 'اكتب كلمة مرور المسؤول.', 'ok'); }
       if (!pw) return msg('tlM', 'اكتب كلمة مرور المسؤول.', 'bad');
       busy(btn, true); msg('tlM', 'دخول المسؤول…');
       api('tr_login', { id: 'admin', pw: pw }).then(function (r) { busy(btn, false); if (r.ok) { tSet(r); afterLogin(); return; } if (/غير موجود/.test(r.err || '')) return openLogin(); msg('tlM', r.err, 'bad'); }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
       return;
     }
     if (!/^[0-9a-z]{4,16}$/.test(id)) return msg('tlM', 'اكتب رقمك التدريبي (4 إلى 16 خانة).', 'bad');
+    var sec = (JOIN || '').trim().toUpperCase();
     if (f.id === 'tlLog') {
-      if (!pw) return msg('tlM', 'اكتب كلمة السر.', 'bad');
-      busy(btn, true); msg('tlM', 'جارٍ التحقق…');
-      api('st_login', { id: id, pw: pw, sec: JOIN }).then(function (r) {
+      busy(btn, true); msg('tlM', 'جارٍ الدخول…');
+      api('st_login', { id: id, sec: sec, nopw: 1 }).then(function (r) {
         busy(btn, false);
         if (r.ok) return setSession(r);
-        if (r.nf) { MODE = 'reg'; renderProf(); $('#tlId').value = id; return msg('tlM', 'هذا الرقم غير مسجّل بعد. أكمل بياناتك لإنشاء حسابك.', 'ok'); }
+        if (r.nf) { MODE = 'reg'; renderProf(); $('#tlId').value = id; $('#tlName').focus(); return msg('tlM', 'أول مرة تدخل؟ اكتب اسمك الثلاثي وكمّل.', 'ok'); }
         msg('tlM', r.err, 'bad');
       }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
     } else {
-      var name = ($('#tlName').value || '').trim(), sec = (JOIN || '').trim().toUpperCase();
+      var name = ($('#tlName').value || '').trim();
       if (name.split(/\s+/).length < 2) return msg('tlM', 'اكتب اسمك الثلاثي.', 'bad');
-      if (pw.length < 6) return msg('tlM', 'كلمة السر 6 خانات على الأقل.', 'bad');
-      busy(btn, true); msg('tlM', 'جارٍ إنشاء الحساب…');
-      api('st_register', { id: id, name: name, pw: pw, sec: sec }).then(function (r) {
+      busy(btn, true); msg('tlM', 'جارٍ الدخول…');
+      api('st_register', { id: id, name: name, sec: sec, nopw: 1 }).then(function (r) {
         busy(btn, false); if (r.ok) return setSession(r); msg('tlM', r.err, 'bad');
       }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
     }
+  });
+  $('#prof').addEventListener('input', function (e) {
+    if (e.target.id !== 'tlId') return; var w = $('#tlPwW'); if (w) w.hidden = profNorm(e.target.value) !== 'admin';
   });
 
   /* مواد الشعبة أولًا في صفحة المواد */
@@ -12699,7 +12699,7 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
         HUB.roster = r; box.innerHTML = hubHead('sec') + rosterHtml(r);
       }).catch(function () { box.innerHTML = hubHead('sec') + '<p class="tl-msg bad">' + NET + '</p>'; });
     } else if (tab === 'find') {
-      box.innerHTML = hubHead('find') + '<div class="tl-card"><h3>بحث عن متدرب</h3><p class="tl-sub">بالرقم التدريبي أو جزء من الاسم. منها تعطيه كلمة سر جديدة أو تضيفه لشعبة.</p><form class="tl-row" id="tlFind"><input id="fdQ" value="' + E(arg || '') + '" placeholder="مثال: 4411 أو أحمد" style="flex:1;min-width:0;font:16px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-height:42px"><button class="btn pri">بحث</button></form><p class="tl-msg" id="fdM"></p></div><div id="fdOut"></div>';
+      box.innerHTML = hubHead('find') + '<div class="tl-card"><h3>بحث عن متدرب</h3><p class="tl-sub">بالرقم التدريبي أو جزء من الاسم. ومنها تضيفه لشعبة.</p><form class="tl-row" id="tlFind"><input id="fdQ" value="' + E(arg || '') + '" placeholder="مثال: 4411 أو أحمد" style="flex:1;min-width:0;font:16px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-height:42px"><button class="btn pri">بحث</button></form><p class="tl-msg" id="fdM"></p></div><div id="fdOut"></div>';
       if (arg) doFind(arg);
     } else if (tab === 'staff') {
       api('ad_staff', { tok: TTOK }).then(function (r) {
@@ -12720,7 +12720,7 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
       out.innerHTML = r.users.map(function (u) {
         return '<div class="tl-scard"><div class="tl-row" style="justify-content:space-between"><h4>' + E(u.name) + '</h4><span class="mono">' + E(u.id) + '</span></div>' +
           '<p>' + (u.secs.length ? 'الشعب: ' + u.secs.map(function (x) { return E(x.name); }).join('، ') : '<b style="color:var(--warn)">غير منضم لأي شعبة</b>') + ' · آخر دخول: ' + ago(u.last) + '</p>' +
-          (u.can ? '<div class="tl-acts" style="margin-top:0"><button class="btn" data-th="sreset" data-c="' + E(u.id) + '">كلمة سر جديدة</button>' +
+          (u.can ? '<div class="tl-acts" style="margin-top:0">' +
             (opts ? '<select data-sel="' + E(u.id) + '" style="min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 8px;font:inherit">' + opts + '</select><button class="btn pri" data-th="addsec" data-c="' + E(u.id) + '">إضافة للشعبة</button>' : '') + '</div>'
             : '<p class="tl-sub" style="margin:0">المتدرب في شعبة مدرّب آخر.</p>') + '</div>';
       }).join('');
@@ -12741,7 +12741,7 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
         rows.map(function (x) {
           return '<tr><td><b>' + E(x.s.name) + '</b><br><small class="mono" style="color:var(--muted)">' + E(x.s.id) + '</small></td>' + x.per.map(function (n, i) { return '<td class="n">' + n + '/' + lab[crs[i]].length + '</td>'; }).join('') +
             '<td><div class="tl-pct"><span class="tl-bar"><i style="width:' + x.pc + '%"></i></span><span class="n">' + x.pc + '%</span></div></td><td class="n">' + ago(x.s.last) + '</td>' +
-            '<td><button class="btn" style="min-height:30px;padding:2px 8px;font-size:.78rem" data-th="sreset" data-c="' + E(x.s.id) + '">كلمة سر جديدة</button></td></tr>';
+            '<td></td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<p class="tl-empty">لم ينضم أحد بعد. أرسل رابط الدعوة لمتدربيك.</p>');
   }

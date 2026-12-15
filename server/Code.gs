@@ -87,15 +87,15 @@ function profile_(f) {
   return { id: f.r[0], name: f.r[1], sections: sectionsOf_(f.r[6]).map(publicSec_), done: prog.done || {} };
 }
 function stRegister_(b) {
-  var id = normId_(b.id), name = str_(b.name, 60).trim(), pw = String(b.pw || '');
+  /* المتدرب بلا كلمة سر: يدخل برقمه التدريبي فقط، ويكتب اسمه أول مرة */
+  var id = normId_(b.id), name = str_(b.name, 60).trim();
   if (!/^[0-9a-z]{4,16}$/.test(id)) return { ok: false, err: 'الرقم التدريبي من 4 إلى 16 خانة (أرقام أو حروف إنجليزية).' };
   if (name.length < 3) return { ok: false, err: 'اكتب اسمك الثلاثي.' };
-  if (pw.length < 6) return { ok: false, err: 'كلمة السر 6 خانات على الأقل.' };
-  if (findRow_('users', 0, id)) return { ok: false, err: 'هذا الرقم مسجّل مسبقًا. سجّل دخولك، أو اطلب من مدرّبك إعادة تعيين كلمة السر.' };
+  var old = findRow_('users', 0, id); if (old) { if (b.sec) { var s0 = section_(b.sec); if (s0) addSec_(old, s0.code); } return stLoginOk_(findRow_('users', 0, id)); }
   /* رمز الشعبة اختياري: يُضاف تلقائيًا إذا دخل المتدرب من رابط دعوة صحيح */
   var sec = b.sec ? section_(b.sec) : null;
   var salt = rand_(16), now = new Date();
-  sheet_('users').appendRow([id, name, salt, hashPw_(normPw_(pw), salt), now, now, sec ? sec.code : '']);
+  sheet_('users').appendRow([id, name, salt, '', now, now, sec ? sec.code : '']);
   return stLoginOk_(findRow_('users', 0, id));
 }
 function stLoginOk_(f) {
@@ -103,10 +103,8 @@ function stLoginOk_(f) {
   return { ok: true, tok: mkTok_('st', f.r[0], 120), me: profile_({ i: f.i, r: r }) };
 }
 function stLogin_(b) {
-  var id = normId_(b.id); if (locked_('st:' + id)) return { ok: false, err: 'محاولات كثيرة. حاول بعد 10 دقائق.' };
-  var f = findRow_('users', 0, id);
-  if (!f || !pwOk_(b.pw, f.r[2], f.r[3])) { fail_('st:' + id); return { ok: false, err: f ? 'كلمة السر غير صحيحة.' : 'الرقم غير مسجّل. أنشئ حسابًا جديدًا.', nf: !f }; }
-  okLogin_('st:' + id);
+  var id = normId_(b.id), f = findRow_('users', 0, id);
+  if (!f) return { ok: false, err: 'الرقم غير مسجّل بعد.', nf: true };
   if (b.sec) { var s = section_(b.sec); if (s) addSec_(f, s.code); f = findRow_('users', 0, id); }
   return stLoginOk_(f);
 }
