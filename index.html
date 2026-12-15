@@ -10260,12 +10260,20 @@ function hintMask(lines) {
     return keep.join(' ') + (cut ? ' …' : '');
   }).join('\n');
 }
+/* خطوة «جرّب ping ولاحظ أنه يفشل»: لو أصلح المتدرب المشكلة قبل ما يجرّب، تُحتسب له إذا نجح الـ ping بعد إنجاز خطوة لاحقة */
+function pfSkip(lab, t, i) {
+  try {
+    if (!Array.isArray(t.ok) || !t.ok.length || !t.ok.every(function (c) { return c.k === 'pingfail'; })) return false;
+    return lab.def.tasks.some(function (u, j) { return j > i && lab.done.has(j); }) && t.ok.every(function (c) { var d = lab.devs[c.d]; return !!(d && d.pinged && d.pinged.has(c.ip)); });
+  } catch (e) { return false; }
+}
 function checkTasks() {
   var lab = CUR.lab, tasks = lab.def.tasks;
   if (!tasks.length) return;
   tasks.forEach(function (t, i) {
     if (lab.done.has(i)) return;
     var ok = false; try { ok = evalOk(lab, t.ok, i); } catch (e) {}
+    if (!ok) ok = pfSkip(lab, t, i);
     if (ok) lab.done.add(i);
   });
   document.querySelectorAll('.task[data-i]').forEach(function (li) { li.setAttribute('data-done', lab.done.has(+li.getAttribute('data-i')) ? '1' : '0'); });
@@ -11327,6 +11335,7 @@ function markDone(lab) {
   lab.def.tasks.forEach(function (t, i) {
     if (lab.done.has(i)) return;
     var ok = false; try { ok = evalOk(lab, t.ok, i); } catch (e) {}
+    if (!ok) ok = pfSkip(lab, t, i);
     if (ok) lab.done.add(i);
   });
 }
