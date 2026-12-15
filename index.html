@@ -12580,9 +12580,10 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
     var sec = (JOIN || '').trim().toUpperCase();
     if (f.id === 'tlLog') {
       busy(btn, true); msg('tlM', 'جارٍ الدخول…');
-      api('st_login', { id: id, sec: sec, nopw: 1 }).then(function (r) {
+      api('st_login', { id: id, sec: sec, nopw: 1, pw: 'tl-' + id }).then(function (r) {
         busy(btn, false);
         if (r.ok) return setSession(r);
+        if (!r.nf && /كلمة السر/.test(r.err || '')) return msg('tlM', 'حسابك قديم وما زال مربوطًا بكلمة سر. المدرّب يحدّث النظام قريبًا، جرّب بعد ساعة.', 'bad');
         if (r.nf) { MODE = 'reg'; renderProf(); $('#tlId').value = id; $('#tlName').focus(); return msg('tlM', 'أول مرة تدخل؟ اكتب اسمك الثلاثي وكمّل.', 'ok'); }
         msg('tlM', r.err, 'bad');
       }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
@@ -12590,7 +12591,7 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
       var name = ($('#tlName').value || '').trim();
       if (name.split(/\s+/).length < 2) return msg('tlM', 'اكتب اسمك الثلاثي.', 'bad');
       busy(btn, true); msg('tlM', 'جارٍ الدخول…');
-      api('st_register', { id: id, name: name, sec: sec, nopw: 1 }).then(function (r) {
+      api('st_register', { id: id, name: name, sec: sec, nopw: 1, pw: 'tl-' + id }).then(function (r) {
         busy(btn, false); if (r.ok) return setSession(r); msg('tlM', r.err, 'bad');
       }).catch(function () { busy(btn, false); msg('tlM', NET, 'bad'); });
     }
