@@ -9771,13 +9771,22 @@ if (window.visualViewport) { visualViewport.addEventListener('resize', applyFix)
 window.addEventListener('resize', applyFix);
 /* مع فتح لوحة المفاتيح: الطرفية تملأ المساحة الظاهرة فوق اللوحة فقط، فيبقى سطر الأوامر ظاهراً */
 function fitKbTerm() {
-  var t = document.getElementById('term'), b = document.body, vv = window.visualViewport; if (!t) return;
-  var on = b.classList.contains('lab-kb') && b.classList.contains('fixterm') && !b.classList.contains('showdiag') && vv && !t.closest('[hidden]');
-  if (!on) { if (t._kbh) { t.style.removeProperty('height'); t.style.removeProperty('flex'); t._kbh = 0; } return; }
-  var r = t.getBoundingClientRect(), avail = Math.round(vv.height + vv.offsetTop - r.top - 6);
+  var t = document.getElementById('term'), c = document.getElementById('chips'), b = document.body, vv = window.visualViewport; if (!t) return;
+  var kb = b.classList.contains('lab-kb') && b.classList.contains('fixterm') && vv && !t.closest('[hidden]');
+  if (!kb) { if (t._kbh) { t.style.removeProperty('height'); t.style.removeProperty('flex'); t._kbh = 0; } return; }
+  /* شريط عنوان سفاري العائم في iOS يغطي أسفل الشاشة فوق لوحة المفاتيح: نحجز له مساحة حتى تبقى الاختصارات ظاهرة */
+  var res = KB_RES(), lim = vv.height + vv.offsetTop - res - 6, ch = (c && c.offsetParent !== null) ? c.getBoundingClientRect().height : 0;
+  var r = t.getBoundingClientRect(), avail;
+  if (!b.classList.contains('showdiag')) avail = Math.round(lim - r.top - ch);
+  else { var over = (c && c.offsetParent !== null ? c.getBoundingClientRect().bottom : r.bottom) - lim; if (over <= 2 && !t._kbh) { t.scrollTop = t.scrollHeight; return; } avail = Math.round(r.height - Math.max(over, 0)); }
   if (avail < 70) avail = 70;
   if (Math.abs((t._kbh || 0) - avail) > 2) { t.style.setProperty('height', avail + 'px', 'important'); t.style.setProperty('flex', 'none', 'important'); t._kbh = avail; }
   t.scrollTop = t.scrollHeight;
+}
+function KB_RES() {
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var sa = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  return ios && !sa ? 58 : 0;
 }
 (function () { var q = function () { setTimeout(fitKbTerm, 80); setTimeout(fitKbTerm, 320); };
   if (window.visualViewport) { visualViewport.addEventListener('resize', q); visualViewport.addEventListener('scroll', q); }
