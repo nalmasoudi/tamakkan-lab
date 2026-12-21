@@ -13430,7 +13430,8 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
       (fin ? '<div class="exbig exok">انتهى الاختبار — درجتك ' + r2(got) + ' من ' + total(B) + '</div>' + sendTxt : '<p class="note">افتح أي معمل وحل مهامه، وتنقّل بين المعامل من الأزرار م1، م2… أعلى الشاشة. شغلك ينحفظ أول بأول. لما تخلص كل شي اضغط «إنهاء الاختبار وإرسال» مرة وحدة.</p>') +
       '<div class="tblwrap"><table class="extbl"><thead><tr><th>المعمل</th><th>الدرجة</th><th>' + (fin ? 'النتيجة' : 'التقدم') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="row2" style="margin-top:10px">' + (fin ? '<button class="btn pri" data-bx="rep">📄 تقرير الاختبار (حفظ PDF)</button>' : '<button class="btn pri" data-bx="end">إنهاء الاختبار وإرسال</button>') + '<button class="btn" data-act="home">الرئيسية</button></div>' +
-      (fin ? '<p class="note">افتح التقرير واضغط «طباعة / حفظ PDF» واحفظه عندك.</p>' : '') + '</div>';
+      (fin ? '<p class="note">افتح التقرير واضغط «طباعة / حفظ PDF» واحفظه عندك.</p>' : '') +
+      (fin && st.end && now < st.dl ? '<p class="note" style="margin-top:12px">أنهيت بالغلط؟ باقي ' + left + ' دقيقة. <button class="btn" data-bx="undo">رجوع للاختبار</button></p>' : '') + '</div>';
     var box = $('#examS');
     box.querySelectorAll('[data-bx]').forEach(function (b) {
       b.onclick = function () {
@@ -13439,6 +13440,13 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
         else if (a === 'resend') { B.parts.forEach(function (p, j) { var Pk = partP(B, j), rc = loadRec(Pk.e); if (rc && rc.sub && !rc.sent) { rc.subAt = Date.now(); sendResult(Pk, rc); } }); menu(B); setTimeout(function () { if (CURB === B.e) menu(B); }, 8500); }
         else if (a === 'end') { if (!b.getAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = 'متأكد؟ اضغط مرة ثانية للإرسال'; return; } endAll(B); setTimeout(function () { if (CURB === B.e) menu(B); }, 8500); }
         else if (a === 'rep') openReport(null, report(B, st, null));
+        else if (a === 'undo') {
+          if (!b.getAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = 'متأكد؟ اضغط مرة ثانية للرجوع'; return; }
+          var s2 = state(B); if (!s2 || !s2.end || Date.now() >= s2.dl) return menu(B);
+          s2.end = 0; setState(B, s2);
+          B.parts.forEach(function (p, j) { var Pk = partP(B, j), rc = loadRec(Pk.e); if (rc && rc.sub) { rc.sub = null; rc.sent = 0; rc.sc = undefined; rc.subAt = 0; keep(rc); } });
+          menu(B);
+        }
       };
     });
   }
@@ -13471,8 +13479,8 @@ var TL_API = 'https://script.google.com/macros/s/AKfycbwSNpzVxWHqwxyaedaAcBZ6YcZ
       var b = e.target.closest('[data-xp]'); if (!b) return; var a = b.getAttribute('data-xp');
       if (a === 'menu') { leavePart(); menu(B); }
       else if (a === 'end') {
-        if (!b.getAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = 'متأكد؟ اضغط مرة ثانية'; setTimeout(function () { b.removeAttribute('data-sure'); b.textContent = 'إنهاء وإرسال'; }, 4000); return; }
-        leavePart(); endAll(B); setTimeout(function () { if (CURB === B.e) menu(B); }, 8500);
+        /* لا ننهي من داخل المعمل: نرجع للقائمة ليراجع تقدمه ثم ينهي من هناك */
+        leavePart(); menu(B); var mm = document.querySelector('#examS [data-bx=end]'); if (mm) { var nt = document.createElement('p'); nt.className = 'note exwarn'; nt.textContent = 'راجع تقدمك في الجدول. للإنهاء اضغط «إنهاء الاختبار وإرسال» مرتين. وللمتابعة افتح أي معمل.'; mm.parentNode.parentNode.insertBefore(nt, mm.parentNode); }
       }
       else if (+a !== k) startPart(B, +a);
     };
